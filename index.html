@@ -6,226 +6,294 @@
   <title>Sprachassistent V1</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --card: #131c33;
-      --card-2: #192442;
+      --bg: #0b1021;
+      --card: #131b36;
+      --card-2: #1a2447;
       --text: #eef2ff;
-      --muted: #9fb0d6;
-      --accent: #5b7cff;
-      --accent-2: #7c5cff;
-      --ok: #22c55e;
-      --err: #ef4444;
-      --border: rgba(255, 255, 255, 0.12);
+      --muted: #9aa7d1;
+      --accent: #6c5ce7;
+      --accent-2: #4f46e5;
+      --ok: #16a34a;
+      --warn: #92400e;
+      --danger: #dc2626;
+      --border: rgba(255, 255, 255, 0.1);
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
+      padding: 16px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
+      line-height: 1.45;
     }
-    .app {
-      max-width: 720px;
+
+    .wrap {
+      max-width: 560px;
       margin: 0 auto;
       display: grid;
       gap: 14px;
     }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: 16px;
+      padding: 16px;
       display: grid;
+      gap: 12px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
     }
+
+    h1, h2 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    h2 { font-size: 1.05rem; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .dot.standby { background: #f59e0b; }
+    .dot.listening { background: #38bdf8; }
+    .dot.error { background: var(--danger); }
+
     .row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      align-items: center;
     }
-    h1 {
-      margin: 0;
-      font-size: 1.25rem;
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .muted {
-      color: var(--muted);
-      font-size: 0.9rem;
+
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: transparent;
     }
-    button, input {
+
+    button.active {
+      outline: 2px solid #f59e0b;
+      background: #2b2654;
+    }
+
+    button.green {
+      background: var(--ok);
+      border-color: transparent;
+    }
+
+    button.brown {
+      background: var(--warn);
+      border-color: transparent;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    input {
+      width: 100%;
       border-radius: 10px;
       border: 1px solid var(--border);
+      background: #0d1329;
+      color: var(--text);
       padding: 10px 12px;
       font-size: 0.95rem;
-      color: var(--text);
-      background: var(--card-2);
     }
-    button {
-      cursor: pointer;
-      font-weight: 600;
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.92rem;
     }
-    button.primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      border: none;
-    }
-    button.ok { background: #14532d; border-color: var(--ok); }
-    button.warn { background: #451a03; border-color: #f59e0b; }
-    input {
-      flex: 1 1 220px;
-      min-width: 0;
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .chip {
-      font-size: 0.82rem;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      cursor: pointer;
-    }
+
     .log {
-      background: #070b16;
+      background: #090d1c;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      min-height: 110px;
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 150px;
       max-height: 260px;
-      overflow: auto;
+      overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.84rem;
+      font-size: 0.88rem;
       white-space: pre-wrap;
     }
-    .status-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--muted);
-      display: inline-block;
-    }
-    .status-dot.live { background: var(--ok); }
-    .status-dot.err { background: var(--err); }
+
     .notes-list {
+      margin: 0;
+      padding-left: 18px;
       display: grid;
       gap: 6px;
     }
-    .note-item {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--card-2);
+
+    .error-banner {
+      display: none;
+      background: rgba(220, 38, 38, 0.18);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      color: #fecaca;
+      border-radius: 12px;
+      padding: 10px 12px;
       font-size: 0.9rem;
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div id="errorBanner"></div>
+  <main class="wrap">
+    <div id="errorBanner" class="error-banner"></div>
 
     <section class="card">
-      <div class="row" style="justify-content: space-between;">
+      <div class="header">
         <h1>Sprachassistent V1</h1>
-        <div class="row">
-          <span id="statusDot" class="status-dot"></span>
-          <span id="statusText" class="muted">Bereit</span>
+        <div class="status-pill">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusText">Bereit</span>
         </div>
       </div>
+
       <div class="row">
-        <button id="btnMic" class="primary">Mikrofon starten</button>
-        <button id="btnWake">Standby / Wake-Word</button>
-        <button id="btnVoiceTest">TTS Test</button>
-        <button id="btnClearLog">Log leeren</button>
+        <button id="micBtn" class="primary" type="button">Mikrofon starten</button>
+        <button id="standbyBtn" type="button">Standby / Wake-Word</button>
       </div>
+
       <div class="row">
-        <input id="cmdInput" type="text" placeholder="Befehl eingeben, z. B. Wetter Bremerhaven, Timer 10s, 25*4..." />
-        <button id="btnSend" class="primary">Senden</button>
+        <button id="ttsBtn" type="button">TTS Test</button>
+        <button id="clearLogBtn" type="button">Log leeren</button>
       </div>
-      <div class="chips">
-        <button class="chip" data-cmd="Wetter Bremerhaven">Wetter Bremerhaven</button>
-        <button class="chip" data-cmd="Uhrzeit und Datum">Uhrzeit &amp; KW</button>
-        <button class="chip" data-cmd="Timer 10 Sekunden">Timer 10s</button>
-        <button class="chip" data-cmd="Wuerfel 6">Wuerfel</button>
-        <button class="chip" data-cmd="Muenze">Muenze</button>
-        <button class="chip" data-cmd="Notiz Testnotiz">Notiz speichern</button>
+
+      <form id="cmdForm" class="input-row">
+        <input id="cmdInput" type="text" placeholder="Befehl eingeben, z. B. Wetter Bremerhaven" autocomplete="off" />
+        <button class="primary" type="submit">Senden</button>
+      </form>
+
+      <div class="row">
+        <button type="button" data-cmd="Wetter Bremerhaven">Wetter Bremerhaven</button>
+        <button type="button" data-cmd="Uhrzeit & KW">Uhrzeit &amp; KW</button>
+        <button type="button" data-cmd="Timer 10s">Timer 10s</button>
+        <button type="button" data-cmd="Wuerfel">Wuerfel</button>
+        <button type="button" data-cmd="Muenze">Muenze</button>
+        <button id="saveNoteBtn" type="button">Notiz speichern</button>
       </div>
     </section>
 
     <section class="card">
-      <div class="row" style="justify-content: space-between;">
-        <strong>Ausgabe &amp; Live-Log</strong>
-        <span id="timerView" class="muted">Timer: aus | Stoppuhr: 00:00.0</span>
-      </div>
-      <div id="log" class="log"></div>
+      <h2>Ausgabe &amp; Live-Log</h2>
+      <div id="clockLine" class="meta">Timer: aus | Stoppuhr: 00:00.0</div>
+      <div id="logBox" class="log"></div>
       <div class="row">
-        <button id="btnSwStart" class="ok">Stoppuhr Start</button>
-        <button id="btnSwStop" class="warn">Stoppuhr Stopp</button>
-        <button id="btnSwReset">Reset</button>
+        <button id="swStartBtn" class="green" type="button">Stoppuhr Start</button>
+        <button id="swStopBtn" class="brown" type="button">Stoppuhr Stopp</button>
+        <button id="swResetBtn" type="button">Reset</button>
       </div>
     </section>
 
     <section class="card">
-      <strong>Notizen (localStorage)</strong>
-      <div id="notesList" class="notes-list"></div>
+      <h2>Notizen (localStorage)</h2>
+      <ul id="notesList" class="notes-list"></ul>
     </section>
-  </div>
+  </main>
 
   <script>
-    window.addEventListener("error", (e) => {
-      const banner = document.getElementById("errorBanner");
-      if (banner) {
-        banner.innerHTML = `<div style="background:#7f1d1d;color:#fff;padding:10px;border-radius:10px;font-family:monospace;">JS-FEHLER: ${e.message} (Zeile ${e.lineno})</div>`;
-      }
-    });
+    const WAKE_WORDS = ["assistent", "hey assi", "hallo assi", "computer"];
+    const NOTES_KEY = "sprachassistent_notes_v1";
 
-    const logEl = document.getElementById("log");
-    const statusDot = document.getElementById("statusDot");
-    const statusText = document.getElementById("statusText");
-    const cmdInput = document.getElementById("cmdInput");
-    const notesList = document.getElementById("notesList");
-    const timerView = document.getElementById("timerView");
-
-    let wakeMode = false;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
-    let isListening = false;
-    let timerId = null;
-    let timerRemaining = 0;
+    let mode = "idle"; // "idle" | "mic" | "standby"
+    let wakeArmed = false;
+    let restartTimer = null;
+
+    let timerSeconds = 0;
+    let timerInterval = null;
+
     let swRunning = false;
-    let swStart = 0;
-    let swElapsed = 0;
-    let swId = null;
+    let swElapsedMs = 0;
+    let swLastTick = 0;
+    let swFrame = null;
 
-    function setStatus(text, mode = "idle") {
-      statusText.textContent = text;
-      statusDot.className = "status-dot" + (mode === "live" ? " live" : mode === "err" ? " err" : "");
+    const el = {
+      errorBanner: document.getElementById("errorBanner"),
+      statusDot: document.getElementById("statusDot"),
+      statusText: document.getElementById("statusText"),
+      micBtn: document.getElementById("micBtn"),
+      standbyBtn: document.getElementById("standbyBtn"),
+      ttsBtn: document.getElementById("ttsBtn"),
+      clearLogBtn: document.getElementById("clearLogBtn"),
+      cmdForm: document.getElementById("cmdForm"),
+      cmdInput: document.getElementById("cmdInput"),
+      saveNoteBtn: document.getElementById("saveNoteBtn"),
+      clockLine: document.getElementById("clockLine"),
+      logBox: document.getElementById("logBox"),
+      swStartBtn: document.getElementById("swStartBtn"),
+      swStopBtn: document.getElementById("swStopBtn"),
+      swResetBtn: document.getElementById("swResetBtn"),
+      notesList: document.getElementById("notesList")
+    };
+
+    function showError(msg) {
+      el.errorBanner.textContent = msg;
+      el.errorBanner.style.display = "block";
     }
 
-    function writeLog(label, text, speak = false) {
-      const time = new Date().toLocaleTimeString("de-DE", { hour12: false });
-      logEl.textContent += `[${time}] ${label}: ${text}\n`;
-      logEl.scrollTop = logEl.scrollHeight;
-      if (speak && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = "de-DE";
-        window.speechSynthesis.speak(utter);
-      }
+    function nowTime() {
+      return new Date().toLocaleTimeString("de-DE", { hour12: false });
     }
 
-    function getCalendarWeek(date) {
-      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-      const dayNum = d.getUTCDay() || 7;
-      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    function log(msg) {
+      el.logBox.textContent += `[${nowTime()}] ${msg}\n`;
+      el.logBox.scrollTop = el.logBox.scrollHeight;
     }
 
-    function formatMs(ms) {
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "de-DE";
+      window.speechSynthesis.speak(utter);
+    }
+
+    function setUiMode(nextMode, label, dotClass = "") {
+      mode = nextMode;
+      el.statusText.textContent = label;
+      el.statusDot.className = `dot ${dotClass}`.trim();
+      el.standbyBtn.classList.toggle("active", mode === "standby");
+      el.micBtn.textContent = mode === "mic" ? "Mikrofon stoppen" : "Mikrofon starten";
+    }
+
+    function formatStopwatch(ms) {
       const totalTenths = Math.floor(ms / 100);
       const tenths = totalTenths % 10;
       const totalSec = Math.floor(totalTenths / 10);
@@ -234,285 +302,326 @@
       return `${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}.${tenths}`;
     }
 
-    function updateHud() {
-      const currentSw = swRunning ? swElapsed + (performance.now() - swStart) : swElapsed;
-      const timerTxt = timerRemaining > 0 ? `${timerRemaining}s` : "aus";
-      timerView.textContent = `Timer: ${timerTxt} | Stoppuhr: ${formatMs(currentSw)}`;
+    function updateClockLine() {
+      const timerTxt = timerSeconds > 0 ? `${timerSeconds}s` : "aus";
+      el.clockLine.textContent = `Timer: ${timerTxt} | Stoppuhr: ${formatStopwatch(swElapsedMs)}`;
+    }
+
+    function clearRestartTimer() {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+    }
+
+    function stopRecognition() {
+      clearRestartTimer();
+      if (recognition) {
+        const active = recognition;
+        recognition = null;
+        active.onresult = null;
+        active.onerror = null;
+        active.onend = null;
+        try { active.abort(); } catch (_) {}
+      }
+    }
+
+    function createRecognition() {
+      if (!SpeechRecognition) {
+        showError("SpeechRecognition wird in diesem Browser nicht unterstützt.");
+        log("System: SpeechRecognition nicht verfügbar.");
+        return null;
+      }
+
+      const rec = new SpeechRecognition();
+      rec.lang = "de-DE";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.continuous = false;
+
+      rec.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
+        if (!transcript) return;
+        log(`Gehört (${mode}): ${transcript}`);
+        handleSpokenText(transcript);
+      };
+
+      rec.onerror = (event) => {
+        log(`Spracherkennung Fehler: ${event.error}`);
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          showError("Mikrofon-Zugriff wurde blockiert. Bitte Berechtigung in Chrome prüfen.");
+          setUiMode("idle", "Bereit", "error");
+          stopRecognition();
+        }
+      };
+
+      rec.onend = () => {
+        if (mode === "standby") {
+          clearRestartTimer();
+          restartTimer = setTimeout(() => {
+            if (mode === "standby") startRecognitionSession();
+          }, 350);
+        } else if (mode === "mic") {
+          setUiMode("idle", "Bereit", "");
+        }
+      };
+
+      return rec;
+    }
+
+    function startRecognitionSession() {
+      stopRecognition();
+      const rec = createRecognition();
+      if (!rec) return;
+      recognition = rec;
+      try {
+        rec.start();
+      } catch (err) {
+        log(`Startfehler: ${err.message}`);
+      }
+    }
+
+    function handleSpokenText(transcript) {
+      const clean = transcript.toLowerCase();
+
+      if (mode === "standby" && !wakeArmed) {
+        const hit = WAKE_WORDS.some((w) => clean.includes(w));
+        if (hit) {
+          wakeArmed = true;
+          log("Wake-Word erkannt! Sage jetzt deinen Befehl.");
+          setUiMode("standby", "Wake-Word aktiv (Befehl?)", "listening");
+          speak("Ja?");
+        }
+        return;
+      }
+
+      runCommand(transcript);
+
+      if (mode === "standby") {
+        wakeArmed = false;
+        setUiMode("standby", "Standby (Wake-Word)", "standby");
+      } else {
+        setUiMode("idle", "Bereit", "");
+      }
+    }
+
+    function getCalendarWeek(date = new Date()) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    async function fetchWeatherBremerhaven() {
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=53.5488&longitude=8.5809&current=temperature_2m,wind_speed_10m";
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const temp = data.current?.temperature_2m;
+      const wind = data.current?.wind_speed_10m;
+      const msg = `Wetter: Bremerhaven: ${temp} °C, Wind ${wind} km/h.`;
+      log(msg);
+      speak(`Bremerhaven hat ${temp} Grad.`);
     }
 
     function loadNotes() {
-      let notes = [];
       try {
-        notes = JSON.parse(localStorage.getItem("assistant_notes_v1") || "[]");
-      } catch {
-        notes = [];
+        return JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
+      } catch (_) {
+        return [];
       }
-      notesList.innerHTML = "";
-      if (!notes.length) {
-        notesList.innerHTML = `<div class="muted">Keine Notizen gespeichert.</div>`;
-        return;
-      }
-      notes.forEach((n, idx) => {
-        const div = document.createElement("div");
-        div.className = "note-item";
-        const span = document.createElement("span");
-        span.textContent = n;
-        const del = document.createElement("button");
-        del.textContent = "X";
-        del.onclick = () => {
-          notes.splice(idx, 1);
-          localStorage.setItem("assistant_notes_v1", JSON.stringify(notes));
-          loadNotes();
-        };
-        div.append(span, del);
-        notesList.append(div);
-      });
     }
 
     function saveNote(text) {
       const clean = text.trim();
       if (!clean) return;
-      let notes = [];
-      try {
-        notes = JSON.parse(localStorage.getItem("assistant_notes_v1") || "[]");
-      } catch {
-        notes = [];
-      }
-      notes.unshift(clean);
-      localStorage.setItem("assistant_notes_v1", JSON.stringify(notes.slice(0, 30)));
-      loadNotes();
-      writeLog("Assistent", `Notiz gespeichert: ${clean}`, true);
+      const notes = loadNotes();
+      notes.unshift(`${nowTime()} – ${clean}`);
+      localStorage.setItem(NOTES_KEY, JSON.stringify(notes.slice(0, 30)));
+      renderNotes();
+      log(`Notiz gespeichert: ${clean}`);
     }
 
-    async function fetchWeather(cityQuery) {
-      const city = (cityQuery || "Bremerhaven").trim();
-      try {
-        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=de&format=json`);
-        const geoData = await geoRes.json();
-        if (!geoData.results || !geoData.results.length) {
-          writeLog("Wetter", `Ort "${city}" nicht gefunden.`, true);
-          return;
-        }
-        const place = geoData.results[0];
-        const wRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,wind_speed_10m&timezone=Europe%2FBerlin`);
-        const wData = await wRes.json();
-        const temp = wData.current?.temperature_2m;
-        const wind = wData.current?.wind_speed_10m;
-        const msg = `${place.name}: ${temp} °C, Wind ${wind} km/h.`;
-        writeLog("Wetter", msg, true);
-      } catch (err) {
-        writeLog("Fehler", `Wetterabruf fehlgeschlagen: ${err.message}`);
+    function renderNotes() {
+      const notes = loadNotes();
+      el.notesList.innerHTML = "";
+      if (!notes.length) {
+        const li = document.createElement("li");
+        li.className = "meta";
+        li.textContent = "Keine Notizen gespeichert.";
+        el.notesList.appendChild(li);
+        return;
+      }
+      for (const n of notes) {
+        const li = document.createElement("li");
+        li.textContent = n;
+        el.notesList.appendChild(li);
       }
     }
 
-    function safeCalc(expr) {
-      const cleaned = expr.replace(/,/g, ".").replace(/[^0-9+\-*/().\s]/g, "");
-      if (!cleaned.trim()) return null;
-      const result = Function(`"use strict"; return (${cleaned});`)();
-      return Number.isFinite(result) ? result : null;
-    }
-
-    function startTimer(seconds) {
-      clearInterval(timerId);
-      timerRemaining = Math.max(1, Math.round(seconds));
-      updateHud();
-      writeLog("Timer", `Gestartet fuer ${timerRemaining} Sekunden.`, true);
-      timerId = setInterval(() => {
-        timerRemaining -= 1;
-        updateHud();
-        if (timerRemaining <= 0) {
-          clearInterval(timerId);
-          timerRemaining = 0;
-          updateHud();
-          writeLog("Timer", "Zeit ist abgelaufen!", true);
+    function startTimer(sec = 10) {
+      clearInterval(timerInterval);
+      timerSeconds = sec;
+      updateClockLine();
+      log(`Timer gestartet: ${sec}s.`);
+      timerInterval = setInterval(() => {
+        timerSeconds -= 1;
+        updateClockLine();
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval);
+          timerSeconds = 0;
+          updateClockLine();
+          log("Timer abgelaufen!");
+          speak("Timer abgelaufen.");
         }
       }, 1000);
     }
 
-    async function handleCommand(rawText) {
-      const text = (rawText || "").trim();
+    async function runCommand(rawText) {
+      const text = rawText.trim();
       if (!text) return;
-      writeLog("Du", text);
-
       const lower = text.toLowerCase();
+      log(`Du: ${text}`);
 
-      if (wakeMode && !lower.includes("assistent") && !lower.includes("hey") && !lower.startsWith("/")) {
-        writeLog("Standby", "Wake-Word nicht erkannt (nutze 'Hey Assistent ...' oder deaktiviere Standby).");
-        return;
-      }
-
-      const clean = lower.replace(/^(hey|hallo|ok)\s+assistent[,\s-]*/i, "").trim();
-
-      if (clean.includes("wetter")) {
-        const match = text.match(/wetter\s+(?:in\s+|fuer\s+|für\s+)?(.+)/i);
-        const city = match ? match[1].replace(/\b(heute|jetzt|aktuell)\b/gi, "").trim() : "Bremerhaven";
-        await fetchWeather(city || "Bremerhaven");
-        return;
-      }
-
-      if (clean.includes("uhrzeit") || clean.includes("datum") || clean.includes("kw") || clean.includes("kalenderwoche")) {
-        const now = new Date();
-        const msg = `Es ist ${now.toLocaleTimeString("de-DE")} am ${now.toLocaleDateString("de-DE")} (KW ${getCalendarWeek(now)}).`;
-        writeLog("Assistent", msg, true);
-        return;
-      }
-
-      if (clean.startsWith("timer")) {
-        const m = clean.match(/(\d+)\s*(m|min|minute|minuten|s|sek|sekunde|sekunden)?/);
-        const val = m ? Number(m[1]) : 10;
-        const isMin = m && m[2] && m[2].startsWith("m");
-        startTimer(isMin ? val * 60 : val);
-        return;
-      }
-
-      if (clean.startsWith("notiz")) {
-        const noteText = text.replace(/^notiz\s*/i, "");
-        saveNote(noteText || "Leere Notiz");
-        return;
-      }
-
-      if (clean.includes("wuerfel") || clean.includes("würfel")) {
-        const m = clean.match(/(\d+)/);
-        const sides = m ? Math.max(2, Math.min(1000, Number(m[1]))) : 6;
-        const roll = Math.floor(Math.random() * sides) + 1;
-        writeLog("Assistent", `Wuerfel (W${sides}): ${roll}`, true);
-        return;
-      }
-
-      if (clean.includes("muenze") || clean.includes("münze")) {
-        const coin = Math.random() < 0.5 ? "Kopf" : "Zahl";
-        writeLog("Assistent", `Muenze: ${coin}`, true);
-        return;
-      }
-
-      if (clean.startsWith("suche ") || clean.startsWith("google ")) {
-        const q = text.replace(/^(suche|google)\s+/i, "").trim();
-        const url = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
-        window.open(url, "_blank", "noopener,noreferrer");
-        writeLog("Assistent", `Suche geoeffnet: ${q}`);
-        return;
-      }
-
-      if (/^[0-9+\-*/().\s,]+$/.test(clean)) {
-        const calc = safeCalc(clean);
-        if (calc !== null) {
-          writeLog("Rechner", `${clean} = ${calc}`, true);
-          return;
-        }
-      }
-
-      writeLog("Assistent", `Befehl nicht erkannt: "${text}". Teste z. B. "Wetter Bremerhaven" oder "Timer 10s".`);
-    }
-
-    function initSpeech() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        writeLog("System", "SpeechRecognition wird in diesem Browser nicht unterstuetzt. Texteingabe funktioniert trotzdem.");
-        return null;
-      }
-      const rec = new SR();
-      rec.lang = "de-DE";
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-      rec.onstart = () => {
-        isListening = true;
-        setStatus("Hoert zu...", "live");
-      };
-      rec.onresult = (ev) => {
-        const transcript = ev.results?.[0]?.[0]?.transcript || "";
-        if (transcript) handleCommand(transcript);
-      };
-      rec.onerror = (ev) => {
-        writeLog("Mikrofon-Fehler", ev.error || "unbekannt");
-        setStatus("Mikrofon-Fehler", "err");
-      };
-      rec.onend = () => {
-        isListening = false;
-        setStatus(wakeMode ? "Standby aktiv" : "Bereit", wakeMode ? "live" : "idle");
-      };
-      return rec;
-    }
-
-    document.getElementById("btnSend").addEventListener("click", () => {
-      const v = cmdInput.value;
-      cmdInput.value = "";
-      handleCommand(v);
-    });
-
-    cmdInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        const v = cmdInput.value;
-        cmdInput.value = "";
-        handleCommand(v);
-      }
-    });
-
-    document.querySelectorAll(".chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        handleCommand(chip.dataset.cmd || chip.textContent || "");
-      });
-    });
-
-    document.getElementById("btnVoiceTest").addEventListener("click", () => {
-      writeLog("Assistent", "Sprachausgabe Test aktiv.", true);
-    });
-
-    document.getElementById("btnClearLog").addEventListener("click", () => {
-      logEl.textContent = "";
-    });
-
-    const btnWake = document.getElementById("btnWake");
-    btnWake.addEventListener("click", () => {
-      wakeMode = !wakeMode;
-      btnWake.textContent = wakeMode ? "Standby: AN" : "Standby / Wake-Word";
-      setStatus(wakeMode ? "Standby aktiv" : "Bereit", wakeMode ? "live" : "idle");
-      writeLog("System", wakeMode ? "Wake-Word-Modus aktiviert." : "Wake-Word-Modus deaktiviert.");
-    });
-
-    const btnMic = document.getElementById("btnMic");
-    btnMic.addEventListener("click", () => {
-      if (!recognition) recognition = initSpeech();
-      if (!recognition) return;
-      if (isListening) {
-        recognition.stop();
-      } else {
+      if (lower.includes("wetter")) {
         try {
-          recognition.start();
+          await fetchWeatherBremerhaven();
         } catch (err) {
-          writeLog("Mikrofon-Fehler", err.message);
+          log(`Wetter-Fehler: ${err.message}`);
         }
+        return;
       }
+
+      if (lower.includes("uhrzeit") || lower.includes("kw")) {
+        const msg = `Es ist ${nowTime()}, Kalenderwoche ${getCalendarWeek()}.`;
+        log(msg);
+        speak(msg);
+        return;
+      }
+
+      if (lower.includes("timer")) {
+        const match = lower.match(/(\d+)/);
+        startTimer(match ? Number(match[1]) : 10);
+        return;
+      }
+
+      if (lower.includes("wuerfel") || lower.includes("würfel")) {
+        const roll = Math.floor(Math.random() * 6) + 1;
+        log(`Würfel: ${roll}`);
+        speak(`Eine ${roll}.`);
+        return;
+      }
+
+      if (lower.includes("muenze") || lower.includes("münze")) {
+        const side = Math.random() < 0.5 ? "Kopf" : "Zahl";
+        log(`Münze: ${side}`);
+        speak(side);
+        return;
+      }
+
+      if (lower.startsWith("notiz ")) {
+        saveNote(text.slice(6));
+        return;
+      }
+
+      log(`Unbekannter Befehl: "${text}".`);
+    }
+
+    // Events
+    el.micBtn.addEventListener("click", () => {
+      if (mode === "mic") {
+        stopRecognition();
+        setUiMode("idle", "Bereit", "");
+        log("Mikrofon gestoppt.");
+        return;
+      }
+      wakeArmed = false;
+      setUiMode("mic", "Höre zu...", "listening");
+      log("Mikrofon gestartet.");
+      startRecognitionSession();
     });
 
-    document.getElementById("btnSwStart").addEventListener("click", () => {
+    el.standbyBtn.addEventListener("click", () => {
+      if (mode === "standby") {
+        stopRecognition();
+        wakeArmed = false;
+        setUiMode("idle", "Bereit", "");
+        log("Standby / Wake-Word beendet.");
+        return;
+      }
+      wakeArmed = false;
+      setUiMode("standby", "Standby (Wake-Word)", "standby");
+      log(`Standby aktiv. Wake-Words: ${WAKE_WORDS.join(", ")}`);
+      speak("Standby aktiv.");
+      startRecognitionSession();
+    });
+
+    el.ttsBtn.addEventListener("click", () => {
+      log("TTS Test ausgelöst.");
+      speak("Sprachausgabe funktioniert.");
+    });
+
+    el.clearLogBtn.addEventListener("click", () => {
+      el.logBox.textContent = "";
+    });
+
+    el.cmdForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = el.cmdInput.value.trim();
+      if (!val) return;
+      el.cmdInput.value = "";
+      runCommand(val);
+    });
+
+    document.querySelectorAll("[data-cmd]").forEach((btn) => {
+      btn.addEventListener("click", () => runCommand(btn.dataset.cmd));
+    });
+
+    el.saveNoteBtn.addEventListener("click", () => {
+      const val = el.cmdInput.value.trim() || "Schnelle Notiz";
+      el.cmdInput.value = "";
+      saveNote(val);
+    });
+
+    function tickStopwatch() {
+      if (!swRunning) return;
+      const now = performance.now();
+      swElapsedMs += now - swLastTick;
+      swLastTick = now;
+      updateClockLine();
+      swFrame = requestAnimationFrame(tickStopwatch);
+    }
+
+    el.swStartBtn.addEventListener("click", () => {
       if (swRunning) return;
       swRunning = true;
-      swStart = performance.now();
-      clearInterval(swId);
-      swId = setInterval(updateHud, 100);
-      writeLog("Stoppuhr", "Gestartet.");
+      swLastTick = performance.now();
+      log("Stoppuhr: Gestartet.");
+      swFrame = requestAnimationFrame(tickStopwatch);
     });
 
-    document.getElementById("btnSwStop").addEventListener("click", () => {
+    el.swStopBtn.addEventListener("click", () => {
       if (!swRunning) return;
-      swElapsed += performance.now() - swStart;
       swRunning = false;
-      clearInterval(swId);
-      updateHud();
-      writeLog("Stoppuhr", `Gestoppt bei ${formatMs(swElapsed)}.`);
+      cancelAnimationFrame(swFrame);
+      updateClockLine();
+      log(`Stoppuhr: Gestoppt bei ${formatStopwatch(swElapsedMs)}.`);
     });
 
-    document.getElementById("btnSwReset").addEventListener("click", () => {
+    el.swResetBtn.addEventListener("click", () => {
       swRunning = false;
-      swElapsed = 0;
-      clearInterval(swId);
-      updateHud();
-      writeLog("Stoppuhr", "Zurueckgesetzt.");
+      cancelAnimationFrame(swFrame);
+      swElapsedMs = 0;
+      updateClockLine();
+      log("Stoppuhr: Zurückgesetzt.");
     });
 
-    loadNotes();
-    updateHud();
-    writeLog("System", "Bereit. Teste TTS Test, Wetter Bremerhaven oder Stoppuhr Start.");
+    window.addEventListener("error", (e) => showError(`JS-Fehler: ${e.message}`));
+
+    renderNotes();
+    updateClockLine();
+    log("System: Bereit. Teste TTS Test, Wetter Bremerhaven oder Stoppuhr Start.");
   </script>
 </body>
 </html>
