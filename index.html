@@ -81,6 +81,7 @@
 
     .dot.standby { background: #f59e0b; }
     .dot.listening { background: #38bdf8; }
+    .dot.followup { background: #a855f7; }
     .dot.error { background: var(--danger); }
 
     .row {
@@ -192,6 +193,21 @@
       justify-content: space-between;
       font-size: 0.86rem;
       color: var(--muted);
+    }
+
+    .toggle-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    .toggle-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      min-height: 18px;
+      accent-color: var(--accent);
     }
 
     .chips {
@@ -334,6 +350,14 @@
           <button id="resetWakeBtn" class="small" type="button">Standard wiederherstellen</button>
           <span id="activeWakeHint" class="meta"></span>
         </div>
+        <label class="toggle-check">
+          <input id="wakeToneToggle" type="checkbox" checked />
+          <span>Kurzer Ton beim Wake-Word</span>
+        </label>
+        <label class="toggle-check">
+          <input id="followUpToggle" type="checkbox" checked />
+          <span>Follow-up-Fenster nach Antworten (5s)</span>
+        </label>
       </div>
 
       <div id="voicePanel" class="panel">
@@ -363,15 +387,15 @@
       </div>
 
       <form id="cmdForm" class="input-row">
-        <input id="cmdInput" type="text" placeholder="Befehl, 180 cm in m, fläche 4 mal 5 oder makro..." autocomplete="off" />
+        <input id="cmdInput" type="text" placeholder="Befehl, wetter morgen, regnet es heute, 180 cm in m..." autocomplete="off" />
         <button class="primary" type="submit">Senden</button>
       </form>
 
       <div class="row">
         <button class="small" type="button" data-cmd="Wetter Bremerhaven">Wetter</button>
+        <button class="small" type="button" data-cmd="Wetter morgen">Morgen</button>
+        <button class="small" type="button" data-cmd="Regnet es heute">Regen-Check</button>
         <button class="small" type="button" data-cmd="Uhrzeit & KW">Uhrzeit &amp; KW</button>
-        <button class="small" type="button" data-cmd="Timer 10s">Timer 10s</button>
-        <button class="small" type="button" data-cmd="rechne 12 * 8">Mathe</button>
         <button class="small" type="button" data-cmd="nochmal">Nochmal</button>
         <button class="small" type="button" data-cmd="training">Training</button>
         <button id="saveNoteBtn" class="small" type="button">+ Notiz</button>
@@ -412,14 +436,22 @@
     const DEFAULT_WAKE_WORDS = ["hey assi", "hallo assi", "assistent", "computer", "assi"];
     const WAKE_WORDS_KEY = "sprachassistent_wake_words_v1";
     const VOICE_SETTINGS_KEY = "sprachassistent_voice_settings_v1";
+    const AUDIO_PREFS_KEY = "sprachassistent_audio_prefs_v1";
     const NOTES_KEY = "sprachassistent_notes_v1";
     const LIST_KEY = "sprachassistent_list_v1";
     const MACRO_STORAGE_KEY = "sprachassistent_macros_v1";
+
+    const FOLLOW_UP_MS = 5000;
 
     const DEFAULT_VOICE_SETTINGS = {
       voiceURI: "",
       rate: 1.0,
       pitch: 1.0
+    };
+
+    const DEFAULT_AUDIO_PREFS = {
+      wakeTone: true,
+      followUp: true
     };
 
     const DEFAULT_MACROS = {
@@ -450,9 +482,12 @@
     };
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let audioCtx = null;
     let recognition = null;
     let mode = "idle";
     let wakeArmed = false;
+    let followUpUntil = 0;
+    let followUpTimer = null;
     let restartTimer = null;
     let activeTab = "notes";
     let autoScroll = true;
@@ -488,6 +523,8 @@
       saveWakeBtn: document.getElementById("saveWakeBtn"),
       resetWakeBtn: document.getElementById("resetWakeBtn"),
       activeWakeHint: document.getElementById("activeWakeHint"),
+      wakeToneToggle: document.getElementById("wakeToneToggle"),
+      followUpToggle: document.getElementById("followUpToggle"),
       voiceSelect: document.getElementById("voiceSelect"),
       rateRange: document.getElementById("rateRange"),
       pitchRange: document.getElementById("pitchRange"),
@@ -515,6 +552,58 @@
       storageList: document.getElementById("storageList"),
       toast: document.getElementById("toast")
     };
+
+    function loadAudioPrefs() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(AUDIO_PREFS_KEY) || "null");
+        if (!raw || typeof raw !== "object") return { ...DEFAULT_AUDIO_PREFS };
+        return {
+          wakeTone: raw.wakeTone !== false,
+          followUp: raw.followUp !== false
+        };
+      } catch (_) {
+        return { ...DEFAULT_AUDIO_PREFS };
+      }
+    }
+
+    let audioPrefs = loadAudioPrefs();
+
+    function saveAudioPrefs() {
+      localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify(audioPrefs));
+    }
+
+    function playTone(kind = "wake") {
+      if (!audioPrefs.wakeTone) return;
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCtor) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioContextCtor();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (kind === "followup") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+        } else {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.12);
+        }
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      } catch (_) {}
+    }
 
     function loadVoiceSettings() {
       try {
@@ -649,6 +738,8 @@
     function syncWakeUi() {
       el.wakeInput.value = WAKE_WORDS.join(", ");
       el.activeWakeHint.textContent = `Aktiv: ${WAKE_WORDS.join(", ")}`;
+      el.wakeToneToggle.checked = audioPrefs.wakeTone;
+      el.followUpToggle.checked = audioPrefs.followUp;
       el.wakeChips.innerHTML = "";
       for (const word of WAKE_WORDS) {
         const chip = document.createElement("span");
@@ -693,6 +784,28 @@
       }
     }
 
+    function clearFollowUp() {
+      followUpUntil = 0;
+      clearTimeout(followUpTimer);
+      followUpTimer = null;
+    }
+
+    function armFollowUpWindow(reason = "followup") {
+      if (!audioPrefs.followUp || mode !== "standby") return;
+      clearFollowUp();
+      followUpUntil = Date.now() + FOLLOW_UP_MS;
+      setUiMode("standby", "Follow-up aktiv (5s)...", "followup");
+      playTone(reason);
+
+      followUpTimer = setTimeout(() => {
+        if (mode === "standby" && Date.now() >= followUpUntil) {
+          wakeArmed = false;
+          followUpUntil = 0;
+          setUiMode("standby", "Standby (Wake-Word)", "standby");
+        }
+      }, FOLLOW_UP_MS);
+    }
+
     function stopRecognition() {
       clearRestartTimer();
       if (recognition) {
@@ -720,7 +833,7 @@
       }
     }
 
-    function speak(text) {
+    function speak(text, opts = { openFollowUp: false }) {
       lastReplyText = text;
       contextState.lastReply = text;
       if (!("speechSynthesis" in window)) return;
@@ -749,6 +862,9 @@
         isSpeaking = false;
         lastSpokenAt = Date.now();
         if (wasStandby && mode === "standby") {
+          if (opts.openFollowUp && audioPrefs.followUp) {
+            armFollowUpWindow("followup");
+          }
           clearRestartTimer();
           restartTimer = setTimeout(() => {
             if (mode === "standby" && !isSpeaking) startRecognitionSession();
@@ -824,6 +940,7 @@
         log(`Spracherkennung Fehler: ${event.error}`);
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
           showError("Mikrofon-Zugriff wurde blockiert. Bitte Berechtigung in Chrome prüfen.");
+          clearFollowUp();
           setUiMode("idle", "Bereit", "error");
           stopRecognition();
         }
@@ -832,6 +949,11 @@
       rec.onend = () => {
         if (isSpeaking) return;
         if (mode === "standby") {
+          if (Date.now() >= followUpUntil && wakeArmed) {
+            clearFollowUp();
+            wakeArmed = false;
+            setUiMode("standby", "Standby (Wake-Word)", "standby");
+          }
           clearRestartTimer();
           restartTimer = setTimeout(() => {
             if (mode === "standby" && !isSpeaking) startRecognitionSession();
@@ -859,8 +981,9 @@
 
     function handleSpokenText(transcript) {
       const clean = normalizeWakeText(transcript);
+      const inFollowUp = mode === "standby" && Date.now() < followUpUntil;
 
-      if (mode === "standby" && !wakeArmed) {
+      if (mode === "standby" && !wakeArmed && !inFollowUp) {
         const matchedWord = WAKE_WORDS.find((w) => clean.includes(w));
         if (!matchedWord) {
           log(`Wake-Word nicht erkannt in: "${clean}"`);
@@ -868,28 +991,24 @@
         }
 
         wakeArmed = true;
+        playTone("wake");
         const afterWake = clean.slice(clean.indexOf(matchedWord) + matchedWord.length).trim();
 
         if (afterWake.length > 1) {
           log(`Wake-Word ("${matchedWord}") + Befehl erkannt: ${afterWake}`);
-          runCommand(afterWake);
-          wakeArmed = false;
-          setUiMode("standby", "Standby (Wake-Word)", "standby");
+          runCommand(afterWake, { openFollowUp: true });
           return;
         }
 
         log(`Wake-Word ("${matchedWord}") erkannt! Sage jetzt deinen Befehl.`);
         setUiMode("standby", "Wake-Word aktiv (Befehl?)", "listening");
-        speak("Ja?");
+        speak("Ja?", { openFollowUp: true });
         return;
       }
 
-      runCommand(transcript);
+      runCommand(transcript, { openFollowUp: mode === "standby" });
 
-      if (mode === "standby") {
-        wakeArmed = false;
-        setUiMode("standby", "Standby (Wake-Word)", "standby");
-      } else {
+      if (mode !== "standby") {
         setUiMode("idle", "Bereit", "");
       }
     }
@@ -902,17 +1021,62 @@
       return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
     }
 
-    async function fetchWeatherBremerhaven() {
-      const url = "https://api.open-meteo.com/v1/forecast?latitude=53.5488&longitude=8.5809&current=temperature_2m,wind_speed_10m";
+    async function fetchWeatherBremerhaven(opts = { mode: "current", openFollowUp: false }) {
+      const url =
+        "https://api.open-meteo.com/v1/forecast?latitude=53.5488&longitude=8.5809" +
+        "&current=temperature_2m,wind_speed_10m,precipitation_probability" +
+        "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max" +
+        "&timezone=Europe%2FBerlin&forecast_days=2";
+
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      const temp = data.current?.temperature_2m;
-      const wind = data.current?.wind_speed_10m;
-      const msg = `Wetter: Bremerhaven: ${temp} °C, Wind ${wind} km/h.`;
+
+      const curTemp = data.current?.temperature_2m;
+      const curWind = data.current?.wind_speed_10m;
+      const curRain = data.current?.precipitation_probability;
+
+      const dMax = data.daily?.temperature_2m_max || [];
+      const dMin = data.daily?.temperature_2m_min || [];
+      const dRain = data.daily?.precipitation_probability_max || [];
+      const dWind = data.daily?.wind_speed_10m_max || [];
+
+      const dayIdx = opts.mode === "tomorrow" ? 1 : 0;
+      const label = dayIdx === 1 ? "morgen" : "heute";
+      const tMax = dMax[dayIdx];
+      const tMin = dMin[dayIdx];
+      const rProb = dRain[dayIdx];
+      const wMax = dWind[dayIdx];
+
+      if (opts.mode === "rain") {
+        const rainText = rProb !== undefined
+          ? `Regen-Check Bremerhaven (${label}): bis zu ${rProb} % Regenwahrscheinlichkeit.`
+          : `Regen-Check Bremerhaven: aktuell ${curRain ?? 0} %.`;
+        contextState.lastWeather = rainText;
+        log(rainText);
+        speak(rainText, { openFollowUp: opts.openFollowUp });
+        return;
+      }
+
+      if (opts.mode === "today" || opts.mode === "tomorrow") {
+        const forecastText =
+          `Vorhersage Bremerhaven (${label}): ${tMin} bis ${tMax} °C, ` +
+          `Regenrisiko ${rProb ?? 0} %, Böen/Wind bis ${wMax ?? curWind} km/h.`;
+        contextState.lastWeather = forecastText;
+        log(forecastText);
+        speak(
+          `Für ${label} in Bremerhaven ${tMin} bis ${tMax} Grad, Regenrisiko ${rProb ?? 0} Prozent.`,
+          { openFollowUp: opts.openFollowUp }
+        );
+        return;
+      }
+
+      const msg =
+        `Wetter Bremerhaven: ${curTemp} °C, Wind ${curWind} km/h` +
+        (rProb !== undefined ? `, heute bis ${rProb} % Regenrisiko.` : ".");
       contextState.lastWeather = msg;
       log(msg);
-      speak(`Bremerhaven hat ${temp} Grad.`);
+      speak(`Bremerhaven hat ${curTemp} Grad.`, { openFollowUp: opts.openFollowUp });
     }
 
     function loadStorageArray(key) {
@@ -939,7 +1103,7 @@
       showToast("Notiz gespeichert");
     }
 
-    function addListItem(text) {
+    function addListItem(text, openFollowUp = false) {
       const clean = text.trim();
       if (!clean) return;
       const list = loadStorageArray(LIST_KEY);
@@ -947,7 +1111,7 @@
       saveStorageArray(LIST_KEY, list);
       renderStorageTab();
       log(`Auf die Liste gesetzt: ${clean}`);
-      speak(`${clean} hinzugefügt.`);
+      speak(`${clean} hinzugefügt.`, { openFollowUp });
       showToast("Zur Liste hinzugefügt");
     }
 
@@ -1257,17 +1421,21 @@
       for (const step of steps) {
         const cleanStep = step.trim();
         if (!cleanStep) continue;
-        await runCommand(cleanStep, { recordHistory: false });
+        await runCommand(cleanStep, { recordHistory: false, openFollowUp: false });
       }
     }
 
-    async function runCommand(rawText, opts = { recordHistory: true }) {
+    async function runCommand(rawText, opts = { recordHistory: true, openFollowUp: false }) {
       const text = rawText.trim();
       if (!text) return;
       const lower = text.toLowerCase();
       log(`Du: ${text}`);
 
+      const openFollowUp = Boolean(opts.openFollowUp);
+
       if (lower === "sei still" || lower === "stopp" || lower === "ruhe") {
+        clearFollowUp();
+        wakeArmed = false;
         stopSpeaking();
         log("Sprachausgabe gestoppt.");
         return;
@@ -1275,25 +1443,25 @@
 
       if (lower === "nochmal" || lower === "wiederholen") {
         if (!contextState.lastCommand) {
-          speak("Es gibt keinen vorherigen Befehl.");
+          speak("Es gibt keinen vorherigen Befehl.", { openFollowUp });
           return;
         }
-        await runCommand(contextState.lastCommand, { recordHistory: false });
+        await runCommand(contextState.lastCommand, { recordHistory: false, openFollowUp });
         return;
       }
 
-      if (opts.recordHistory) {
+      if (opts.recordHistory !== false) {
         contextState.lastCommand = text;
       }
 
       if (lower.includes("was war das ergebnis")) {
         if (contextState.lastResult === null) {
-          speak("Kein Rechenergebnis gespeichert.");
+          speak("Kein Rechenergebnis gespeichert.", { openFollowUp });
           return;
         }
         const msg = `Letztes Ergebnis: ${contextState.lastResult}`;
         log(msg);
-        speak(msg);
+        speak(msg, { openFollowUp });
         return;
       }
 
@@ -1305,7 +1473,7 @@
         saveMacros();
         const msg = `Makro "${name}" gespeichert (${steps.join(" -> ")}).`;
         log(msg);
-        speak(`Makro ${name} gespeichert.`);
+        speak(`Makro ${name} gespeichert.`, { openFollowUp });
         return;
       }
 
@@ -1316,6 +1484,7 @@
       }
 
       if (lower.includes("standby aus") || lower.includes("standby beenden")) {
+        clearFollowUp();
         stopRecognition();
         wakeArmed = false;
         setUiMode("idle", "Bereit", "");
@@ -1330,6 +1499,8 @@
 
       const voiceCallMatch = lower.match(/^(?:ruf|rufe|anruf(?:en)?|call)\s+(.+?)(?:\s+an)?$/);
       if (voiceCallMatch) {
+        clearFollowUp();
+        wakeArmed = false;
         await startPhoneCall(voiceCallMatch[1]);
         return;
       }
@@ -1339,6 +1510,8 @@
         const spokenName = openMatch[1].trim();
         const matchedKey = Object.keys(APP_TARGETS).find((k) => spokenName.includes(k));
         if (matchedKey) {
+          clearFollowUp();
+          wakeArmed = false;
           await openTargetApp(matchedKey);
           return;
         }
@@ -1347,14 +1520,14 @@
       const unitRes = convertUnit(lower);
       if (unitRes) {
         log(unitRes);
-        speak(unitRes);
+        speak(unitRes, { openFollowUp });
         return;
       }
 
       const geoRes = calcAreaOrVolume(lower);
       if (geoRes) {
         log(geoRes);
-        speak(geoRes);
+        speak(geoRes, { openFollowUp });
         return;
       }
 
@@ -1365,14 +1538,27 @@
           const pick = options[Math.floor(Math.random() * options.length)];
           const msg = `Auswahl: ${pick}`;
           log(msg);
-          speak(pick);
+          speak(pick, { openFollowUp });
           return;
         }
       }
 
-      if (lower.includes("wetter")) {
+      if (lower.includes("regen") || lower.includes("regnet")) {
         try {
-          await fetchWeatherBremerhaven();
+          const modeType = lower.includes("morgen") ? "tomorrow" : "rain";
+          await fetchWeatherBremerhaven({ mode: modeType, openFollowUp });
+        } catch (err) {
+          log(`Wetter-Fehler: ${err.message}`);
+        }
+        return;
+      }
+
+      if (lower.includes("wetter") || lower.includes("vorhersage")) {
+        try {
+          let wMode = "current";
+          if (lower.includes("morgen")) wMode = "tomorrow";
+          else if (lower.includes("heute")) wMode = "today";
+          await fetchWeatherBremerhaven({ mode: wMode, openFollowUp });
         } catch (err) {
           log(`Wetter-Fehler: ${err.message}`);
         }
@@ -1382,7 +1568,7 @@
       if (lower.includes("uhrzeit") || lower.includes("kw")) {
         const msg = `Es ist ${nowTime()}, Kalenderwoche ${getCalendarWeek()}.`;
         log(msg);
-        speak(msg);
+        speak(msg, { openFollowUp });
         return;
       }
 
@@ -1392,7 +1578,7 @@
         const fullDate = now.toLocaleDateString("de-DE");
         const msg = `Heute ist ${weekday}, der ${fullDate}.`;
         log(msg);
-        speak(msg);
+        speak(msg, { openFollowUp });
         return;
       }
 
@@ -1403,7 +1589,7 @@
         const days = Math.ceil((xmas - now) / 86400000);
         const msg = `Noch ${days} Tage bis Heiligabend.`;
         log(msg);
-        speak(msg);
+        speak(msg, { openFollowUp });
         return;
       }
 
@@ -1416,21 +1602,25 @@
         else if (secMatch) seconds = Number(secMatch[1]);
         else if (anyMatch) seconds = Number(anyMatch[1]);
         startTimer(seconds);
+        if (openFollowUp) armFollowUpWindow("followup");
         return;
       }
 
       if (lower.includes("stoppuhr start") || lower.includes("stoppuhr starten")) {
         startStopwatch();
+        if (openFollowUp) armFollowUpWindow("followup");
         return;
       }
 
       if (lower.includes("stoppuhr stopp") || lower.includes("stoppuhr anhalten")) {
         stopStopwatch();
+        if (openFollowUp) armFollowUpWindow("followup");
         return;
       }
 
       if (lower.includes("stoppuhr reset") || lower.includes("stoppuhr zurücksetzen")) {
         resetStopwatch();
+        if (openFollowUp) armFollowUpWindow("followup");
         return;
       }
 
@@ -1442,14 +1632,14 @@
       if (lower.includes("wuerfel") || lower.includes("würfel")) {
         const roll = Math.floor(Math.random() * 6) + 1;
         log(`Würfel: ${roll}`);
-        speak(`Eine ${roll}.`);
+        speak(`Eine ${roll}.`, { openFollowUp });
         return;
       }
 
       if (lower.includes("muenze") || lower.includes("münze")) {
         const side = Math.random() < 0.5 ? "Kopf" : "Zahl";
         log(`Münze: ${side}`);
-        speak(side);
+        speak(side, { openFollowUp });
         return;
       }
 
@@ -1460,7 +1650,7 @@
         const num = Math.floor(Math.random() * (max - min + 1)) + min;
         const msg = `Zufallszahl: ${num}`;
         log(msg);
-        speak(`${num}.`);
+        speak(`${num}.`, { openFollowUp });
         return;
       }
 
@@ -1472,7 +1662,7 @@
           contextState.lastResult = res;
           const msg = `Ergebnis: ${res}`;
           log(msg);
-          speak(`${res}`);
+          speak(`${res}`, { openFollowUp });
           return;
         }
       }
@@ -1488,44 +1678,45 @@
           contextState.lastResult = res;
           const msg = `Ergebnis: ${res}`;
           log(msg);
-          speak(`${res}`);
+          speak(`${res}`, { openFollowUp });
           return;
         }
       }
 
       if (lower.startsWith("notiz ")) {
         saveNote(text.slice(6));
+        if (openFollowUp) armFollowUpWindow("followup");
         return;
       }
 
       if (lower.includes("notizen vorlesen")) {
         const notes = loadStorageArray(NOTES_KEY);
         if (!notes.length) {
-          speak("Keine Notizen gespeichert.");
+          speak("Keine Notizen gespeichert.", { openFollowUp });
           return;
         }
         const spoken = notes.slice(0, 5).join(". ");
         log(`Notizen: ${spoken}`);
-        speak(spoken);
+        speak(spoken, { openFollowUp });
         return;
       }
 
       if (lower.includes("letzte notiz löschen")) {
         const notes = loadStorageArray(NOTES_KEY);
         if (!notes.length) {
-          speak("Keine Notizen zum Löschen.");
+          speak("Keine Notizen zum Löschen.", { openFollowUp });
           return;
         }
         const removed = notes.shift();
         saveStorageArray(NOTES_KEY, notes);
         renderStorageTab();
         log(`Notiz gelöscht: ${removed}`);
-        speak("Letzte Notiz gelöscht.");
+        speak("Letzte Notiz gelöscht.", { openFollowUp });
         return;
       }
 
       if (lower.startsWith("auf die liste ")) {
-        addListItem(text.slice(14));
+        addListItem(text.slice(14), openFollowUp);
         return;
       }
 
@@ -1533,7 +1724,7 @@
         saveStorageArray(LIST_KEY, []);
         renderStorageTab();
         log("Liste geleert.");
-        speak("Liste geleert.");
+        speak("Liste geleert.", { openFollowUp });
         return;
       }
 
@@ -1541,7 +1732,7 @@
         const list = loadStorageArray(LIST_KEY);
         const msg = list.length ? `Auf der Liste: ${list.join(", ")}.` : "Die Liste ist leer.";
         log(msg);
-        speak(msg);
+        speak(msg, { openFollowUp });
         return;
       }
 
@@ -1553,7 +1744,7 @@
         try {
           await navigator.clipboard.writeText(lastReplyText);
           log(`Kopiert: "${lastReplyText}"`);
-          speak("Kopiert.");
+          speak("Kopiert.", { openFollowUp });
           showToast("Antwort kopiert");
         } catch (_) {
           log("Zwischenablage nicht verfügbar.");
@@ -1587,12 +1778,26 @@
       }
 
       log(`Unbekannter Befehl: "${text}".`);
+      if (openFollowUp) armFollowUpWindow("followup");
     }
 
     // Events
     el.toggleWakeBtn.addEventListener("click", () => {
       const open = el.wakePanel.classList.toggle("open");
       el.toggleWakeBtn.classList.toggle("active", open);
+    });
+
+    el.wakeToneToggle.addEventListener("change", () => {
+      audioPrefs.wakeTone = el.wakeToneToggle.checked;
+      saveAudioPrefs();
+      showToast(audioPrefs.wakeTone ? "Wake-Ton an" : "Wake-Ton aus");
+    });
+
+    el.followUpToggle.addEventListener("change", () => {
+      audioPrefs.followUp = el.followUpToggle.checked;
+      if (!audioPrefs.followUp) clearFollowUp();
+      saveAudioPrefs();
+      showToast(audioPrefs.followUp ? "Follow-up an" : "Follow-up aus");
     });
 
     el.toggleVoiceBtn.addEventListener("click", () => {
@@ -1652,6 +1857,7 @@
         log("Mikrofon gestoppt.");
         return;
       }
+      clearFollowUp();
       wakeArmed = false;
       setUiMode("mic", "Höre zu...", "listening");
       log("Mikrofon gestartet.");
@@ -1660,15 +1866,18 @@
 
     el.standbyBtn.addEventListener("click", () => {
       if (mode === "standby") {
+        clearFollowUp();
         stopRecognition();
         wakeArmed = false;
         setUiMode("idle", "Bereit", "");
         log("Standby / Wake-Word beendet.");
         return;
       }
+      clearFollowUp();
       wakeArmed = false;
       setUiMode("standby", "Standby (Wake-Word)", "standby");
       log(`Standby aktiv. Wake-Words: ${WAKE_WORDS.join(", ")}`);
+      playTone("wake");
       speak("Standby aktiv.");
     });
 
@@ -1678,6 +1887,8 @@
     });
 
     el.stopSpeakBtn.addEventListener("click", () => {
+      clearFollowUp();
+      wakeArmed = false;
       stopSpeaking();
       log("Sprachausgabe gestoppt.");
     });
@@ -1760,7 +1971,7 @@
     syncVoiceControls();
     renderStorageTab();
     updateClockLine();
-    log("System: Bereit. Öffne 'Stimme' für TTS-Auswahl, Tempo und Tonhöhe.");
+    log("System: Bereit. Teste 'wetter morgen', 'regnet es heute' oder 'wetter heute'.");
   </script>
 </body>
 </html>
