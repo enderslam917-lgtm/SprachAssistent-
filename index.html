@@ -12,18 +12,17 @@
       --text: #eef2ff;
       --muted: #9aa7d1;
       --accent: #6c5ce7;
-      --accent-2: #4f46e5;
       --ok: #16a34a;
       --warn: #92400e;
       --danger: #dc2626;
-      --border: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.11);
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: 16px;
+      padding: 14px;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -31,19 +30,19 @@
     }
 
     .wrap {
-      max-width: 560px;
+      max-width: 580px;
       margin: 0 auto;
       display: grid;
-      gap: 14px;
+      gap: 12px;
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 16px;
+      padding: 14px;
       display: grid;
-      gap: 12px;
+      gap: 11px;
     }
 
     .header {
@@ -55,18 +54,22 @@
 
     h1, h2 {
       margin: 0;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
     }
 
-    h2 { font-size: 1.05rem; }
+    h2 { font-size: 1.02rem; }
 
     .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--muted);
       white-space: nowrap;
+      background: #0d1329;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
     }
 
     .dot {
@@ -84,17 +87,25 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      align-items: center;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
 
     button {
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.95rem;
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
+      min-height: 42px;
     }
 
     button:active { transform: scale(0.98); }
@@ -119,54 +130,138 @@
       border-color: transparent;
     }
 
+    button.danger-soft {
+      background: rgba(220, 38, 38, 0.2);
+      border-color: rgba(248, 113, 113, 0.4);
+      color: #fecaca;
+    }
+
+    button.small {
+      min-height: 34px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      border-radius: 9px;
+    }
+
     .input-row {
       display: grid;
       grid-template-columns: 1fr auto;
       gap: 8px;
     }
 
-    input {
+    input, select {
       width: 100%;
-      border-radius: 10px;
+      min-height: 42px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: #0d1329;
       color: var(--text);
       padding: 10px 12px;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
+    }
+
+    input[type="range"] {
+      padding: 0;
+      min-height: 28px;
+      accent-color: var(--accent);
     }
 
     .meta {
       color: var(--muted);
-      font-size: 0.92rem;
+      font-size: 0.88rem;
     }
 
-    .wake-box {
+    .panel {
+      display: none;
       background: #0d1329;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
+      gap: 9px;
+    }
+
+    .panel.open { display: grid; }
+
+    .slider-row {
       display: grid;
-      gap: 8px;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.84rem;
+    }
+
+    .chip button {
+      all: unset;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 0 2px;
     }
 
     .log {
       background: #090d1c;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px;
-      min-height: 150px;
-      max-height: 260px;
+      padding: 11px;
+      min-height: 140px;
+      max-height: 250px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       white-space: pre-wrap;
     }
 
-    .notes-list {
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: transparent;
+      outline: none;
+    }
+
+    .item-list {
+      list-style: none;
       margin: 0;
-      padding-left: 18px;
+      padding: 0;
       display: grid;
       gap: 6px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #0d1329;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
     }
 
     .error-banner {
@@ -177,6 +272,28 @@
       border-radius: 12px;
       padding: 10px 12px;
       font-size: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f2b56;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
@@ -193,115 +310,159 @@
         </div>
       </div>
 
-      <div class="row">
+      <div class="grid-2">
         <button id="micBtn" class="primary" type="button">Mikrofon starten</button>
         <button id="standbyBtn" type="button">Standby / Wake-Word</button>
       </div>
 
-      <div class="wake-box">
+      <div class="row">
+        <button id="toggleWakeBtn" class="small" type="button">Wake-Words</button>
+        <button id="toggleVoiceBtn" class="small" type="button">Stimme</button>
+        <button id="ttsBtn" class="small" type="button">TTS Test</button>
+        <button id="stopSpeakBtn" class="small danger-soft" type="button">Stopp</button>
+        <button id="clearLogBtn" class="small" type="button">Log leeren</button>
+      </div>
+
+      <div id="wakePanel" class="panel">
         <div class="meta">Eigene Wake-Words (durch Komma getrennt):</div>
         <div class="input-row">
-          <input id="wakeInput" type="text" placeholder="z. B. hey assi, jarvis, computer" autocomplete="off" />
+          <input id="wakeInput" type="text" placeholder="z. B. hey jochen, jarvis" autocomplete="off" />
           <button id="saveWakeBtn" class="primary" type="button">Speichern</button>
         </div>
+        <div id="wakeChips" class="chips"></div>
         <div class="row">
-          <button id="resetWakeBtn" type="button">Standard wiederherstellen</button>
+          <button id="resetWakeBtn" class="small" type="button">Standard wiederherstellen</button>
           <span id="activeWakeHint" class="meta"></span>
         </div>
       </div>
 
-      <div class="row">
-        <button id="ttsBtn" type="button">TTS Test</button>
-        <button id="clearLogBtn" type="button">Log leeren</button>
+      <div id="voicePanel" class="panel">
+        <div class="meta">Lokale TTS-Stimme &amp; Klang (wird in localStorage gespeichert):</div>
+        <select id="voiceSelect" aria-label="Stimme auswählen"></select>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Sprechtempo (Rate)</span>
+            <span id="rateValue">1.00</span>
+          </div>
+          <input id="rateRange" type="range" min="0.6" max="1.6" step="0.05" value="1.0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Tonhöhe (Pitch)</span>
+            <span id="pitchValue">1.00</span>
+          </div>
+          <input id="pitchRange" type="range" min="0.6" max="1.5" step="0.05" value="1.0" />
+        </div>
+
+        <div class="row">
+          <button id="previewVoiceBtn" class="small primary" type="button">Stimme testen</button>
+          <button id="resetVoiceBtn" class="small" type="button">Standard-Klang</button>
+        </div>
       </div>
 
       <form id="cmdForm" class="input-row">
-        <input id="cmdInput" type="text" placeholder="Befehl eingeben, z. B. Wetter Bremerhaven" autocomplete="off" />
+        <input id="cmdInput" type="text" placeholder="Befehl, 180 cm in m, fläche 4 mal 5 oder makro..." autocomplete="off" />
         <button class="primary" type="submit">Senden</button>
       </form>
 
       <div class="row">
-        <button type="button" data-cmd="Wetter Bremerhaven">Wetter Bremerhaven</button>
-        <button type="button" data-cmd="Uhrzeit & KW">Uhrzeit &amp; KW</button>
-        <button type="button" data-cmd="Timer 10s">Timer 10s</button>
-        <button type="button" data-cmd="Wuerfel">Wuerfel</button>
-        <button type="button" data-cmd="Muenze">Muenze</button>
-        <button id="saveNoteBtn" type="button">Notiz speichern</button>
+        <button class="small" type="button" data-cmd="Wetter Bremerhaven">Wetter</button>
+        <button class="small" type="button" data-cmd="Uhrzeit & KW">Uhrzeit &amp; KW</button>
+        <button class="small" type="button" data-cmd="Timer 10s">Timer 10s</button>
+        <button class="small" type="button" data-cmd="rechne 12 * 8">Mathe</button>
+        <button class="small" type="button" data-cmd="nochmal">Nochmal</button>
+        <button class="small" type="button" data-cmd="training">Training</button>
+        <button id="saveNoteBtn" class="small" type="button">+ Notiz</button>
       </div>
     </section>
 
     <section class="card">
-      <h2>Ausgabe &amp; Live-Log</h2>
+      <div class="header">
+        <h2>Ausgabe &amp; Live-Log</h2>
+        <button id="autoScrollBtn" class="small active" type="button">Auto-Scroll</button>
+      </div>
       <div id="clockLine" class="meta">Timer: aus | Stoppuhr: 00:00.0</div>
       <div id="logBox" class="log"></div>
       <div class="row">
-        <button id="swStartBtn" class="green" type="button">Stoppuhr Start</button>
-        <button id="swStopBtn" class="brown" type="button">Stoppuhr Stopp</button>
-        <button id="swResetBtn" type="button">Reset</button>
+        <button id="swStartBtn" class="green small" type="button">Start</button>
+        <button id="swStopBtn" class="brown small" type="button">Stopp</button>
+        <button id="swLapBtn" class="small" type="button">Runde</button>
+        <button id="swResetBtn" class="small" type="button">Reset</button>
       </div>
     </section>
 
     <section class="card">
-      <h2>Notizen (localStorage)</h2>
-      <ul id="notesList" class="notes-list"></ul>
-    </section>
-
-    <section class="card">
-      <h2>Liste (localStorage)</h2>
-      <ul id="shoppingList" class="notes-list"></ul>
+      <div class="tabs">
+        <button id="tabNotesBtn" class="tab-btn active" type="button">Notizen (0)</button>
+        <button id="tabListBtn" class="tab-btn" type="button">Liste (0)</button>
+      </div>
+      <div class="input-row">
+        <input id="storageInput" type="text" placeholder="Neuen Eintrag hinzufügen..." autocomplete="off" />
+        <button id="addStorageBtn" class="primary" type="button">Hinzufügen</button>
+      </div>
+      <ul id="storageList" class="item-list"></ul>
     </section>
   </main>
+
+  <div id="toast" class="toast"></div>
 
   <script>
     const DEFAULT_WAKE_WORDS = ["hey assi", "hallo assi", "assistent", "computer", "assi"];
     const WAKE_WORDS_KEY = "sprachassistent_wake_words_v1";
+    const VOICE_SETTINGS_KEY = "sprachassistent_voice_settings_v1";
     const NOTES_KEY = "sprachassistent_notes_v1";
     const LIST_KEY = "sprachassistent_list_v1";
+    const MACRO_STORAGE_KEY = "sprachassistent_macros_v1";
+
+    const DEFAULT_VOICE_SETTINGS = {
+      voiceURI: "",
+      rate: 1.0,
+      pitch: 1.0
+    };
+
+    const DEFAULT_MACROS = {
+      feierabend: ["wetter", "standby aus"],
+      training: ["stoppuhr reset", "stoppuhr start"]
+    };
 
     const APP_TARGETS = {
-      whatsapp: {
-        packageName: "com.whatsapp",
-        scheme: "whatsapp://",
-        webFallback: "https://wa.me/"
-      },
-      youtube: {
-        packageName: "com.google.android.youtube",
-        scheme: "vnd.youtube://",
-        webFallback: "https://www.youtube.com"
-      },
-      spotify: {
-        packageName: "com.spotify.music",
-        scheme: "spotify:",
-        webFallback: "https://open.spotify.com"
-      },
-      maps: {
-        packageName: "com.google.android.apps.maps",
-        scheme: "geo:0,0?q=",
-        webFallback: "https://www.openstreetmap.org"
-      },
-      kamera: {
-        packageName: "com.android.camera2",
-        scheme: "",
-        webFallback: ""
-      },
-      einstellungen: {
-        packageName: "com.android.settings",
-        scheme: "",
-        webFallback: ""
-      }
+      whatsapp: { packageName: "com.whatsapp", scheme: "whatsapp://", webFallback: "https://wa.me/" },
+      youtube: { packageName: "com.google.android.youtube", scheme: "vnd.youtube://", webFallback: "https://www.youtube.com" },
+      spotify: { packageName: "com.spotify.music", scheme: "spotify:", webFallback: "https://open.spotify.com" },
+      maps: { packageName: "com.google.android.apps.maps", scheme: "geo:0,0?q=", webFallback: "https://www.openstreetmap.org" },
+      kamera: { packageName: "com.android.camera2", scheme: "", webFallback: "" },
+      einstellungen: { packageName: "com.android.settings", scheme: "", webFallback: "" }
+    };
+
+    const CALL_CONTACTS = {
+      celine: "+491700000000",
+      bastian: "+491710000000",
+      anthony: "+491720000000"
+    };
+
+    const contextState = {
+      lastResult: null,
+      lastReply: "",
+      lastWeather: "",
+      lastCommand: ""
     };
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
-    let mode = "idle"; // "idle" | "mic" | "standby"
+    let mode = "idle";
     let wakeArmed = false;
     let restartTimer = null;
+    let activeTab = "notes";
+    let autoScroll = true;
 
     let isSpeaking = false;
     let lastSpokenAt = 0;
     let lastSpokenText = "";
     let lastReplyText = "";
     let speakFallbackTimer = null;
+    let toastTimer = null;
 
     let timerSeconds = 0;
     let timerInterval = null;
@@ -318,12 +479,26 @@
       statusText: document.getElementById("statusText"),
       micBtn: document.getElementById("micBtn"),
       standbyBtn: document.getElementById("standbyBtn"),
+      toggleWakeBtn: document.getElementById("toggleWakeBtn"),
+      toggleVoiceBtn: document.getElementById("toggleVoiceBtn"),
+      wakePanel: document.getElementById("wakePanel"),
+      voicePanel: document.getElementById("voicePanel"),
       wakeInput: document.getElementById("wakeInput"),
+      wakeChips: document.getElementById("wakeChips"),
       saveWakeBtn: document.getElementById("saveWakeBtn"),
       resetWakeBtn: document.getElementById("resetWakeBtn"),
       activeWakeHint: document.getElementById("activeWakeHint"),
+      voiceSelect: document.getElementById("voiceSelect"),
+      rateRange: document.getElementById("rateRange"),
+      pitchRange: document.getElementById("pitchRange"),
+      rateValue: document.getElementById("rateValue"),
+      pitchValue: document.getElementById("pitchValue"),
+      previewVoiceBtn: document.getElementById("previewVoiceBtn"),
+      resetVoiceBtn: document.getElementById("resetVoiceBtn"),
       ttsBtn: document.getElementById("ttsBtn"),
+      stopSpeakBtn: document.getElementById("stopSpeakBtn"),
       clearLogBtn: document.getElementById("clearLogBtn"),
+      autoScrollBtn: document.getElementById("autoScrollBtn"),
       cmdForm: document.getElementById("cmdForm"),
       cmdInput: document.getElementById("cmdInput"),
       saveNoteBtn: document.getElementById("saveNoteBtn"),
@@ -331,10 +506,80 @@
       logBox: document.getElementById("logBox"),
       swStartBtn: document.getElementById("swStartBtn"),
       swStopBtn: document.getElementById("swStopBtn"),
+      swLapBtn: document.getElementById("swLapBtn"),
       swResetBtn: document.getElementById("swResetBtn"),
-      notesList: document.getElementById("notesList"),
-      shoppingList: document.getElementById("shoppingList")
+      tabNotesBtn: document.getElementById("tabNotesBtn"),
+      tabListBtn: document.getElementById("tabListBtn"),
+      storageInput: document.getElementById("storageInput"),
+      addStorageBtn: document.getElementById("addStorageBtn"),
+      storageList: document.getElementById("storageList"),
+      toast: document.getElementById("toast")
     };
+
+    function loadVoiceSettings() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(VOICE_SETTINGS_KEY) || "null");
+        if (!raw || typeof raw !== "object") return { ...DEFAULT_VOICE_SETTINGS };
+        const rate = Number(raw.rate);
+        const pitch = Number(raw.pitch);
+        return {
+          voiceURI: typeof raw.voiceURI === "string" ? raw.voiceURI : "",
+          rate: Number.isFinite(rate) ? Math.min(1.6, Math.max(0.6, rate)) : 1.0,
+          pitch: Number.isFinite(pitch) ? Math.min(1.5, Math.max(0.6, pitch)) : 1.0
+        };
+      } catch (_) {
+        return { ...DEFAULT_VOICE_SETTINGS };
+      }
+    }
+
+    let voiceSettings = loadVoiceSettings();
+
+    function saveVoiceSettings() {
+      localStorage.setItem(VOICE_SETTINGS_KEY, JSON.stringify(voiceSettings));
+    }
+
+    function syncVoiceControls() {
+      el.rateRange.value = String(voiceSettings.rate);
+      el.pitchRange.value = String(voiceSettings.pitch);
+      el.rateValue.textContent = voiceSettings.rate.toFixed(2);
+      el.pitchValue.textContent = voiceSettings.pitch.toFixed(2);
+      if (voiceSettings.voiceURI) {
+        el.voiceSelect.value = voiceSettings.voiceURI;
+      }
+    }
+
+    function populateVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      const germanVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("de"));
+      const list = germanVoices.length ? germanVoices : voices;
+
+      el.voiceSelect.innerHTML = "";
+      const autoOpt = document.createElement("option");
+      autoOpt.value = "";
+      autoOpt.textContent = "Systemstandard (Deutsch)";
+      el.voiceSelect.appendChild(autoOpt);
+
+      list.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        el.voiceSelect.appendChild(opt);
+      });
+
+      if (voiceSettings.voiceURI && list.some((v) => v.voiceURI === voiceSettings.voiceURI)) {
+        el.voiceSelect.value = voiceSettings.voiceURI;
+      } else {
+        el.voiceSelect.value = "";
+      }
+    }
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove("show"), 1800);
+    }
 
     function showError(msg) {
       el.errorBanner.textContent = msg;
@@ -347,7 +592,9 @@
 
     function log(msg) {
       el.logBox.textContent += `[${nowTime()}] ${msg}\n`;
-      el.logBox.scrollTop = el.logBox.scrollHeight;
+      if (autoScroll) {
+        el.logBox.scrollTop = el.logBox.scrollHeight;
+      }
     }
 
     function normalizeWakeText(text) {
@@ -364,11 +611,9 @@
     }
 
     function parseWakeWordsInput(raw) {
-      const items = raw
-        .split(",")
-        .map((w) => normalizeWakeText(w))
-        .filter(Boolean);
-      return Array.from(new Set(items));
+      return Array.from(new Set(
+        raw.split(",").map((w) => normalizeWakeText(w)).filter(Boolean)
+      ));
     }
 
     function loadWakeWords() {
@@ -386,9 +631,45 @@
 
     let WAKE_WORDS = loadWakeWords();
 
+    function loadMacros() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(MACRO_STORAGE_KEY) || "null");
+        return raw && typeof raw === "object" ? { ...DEFAULT_MACROS, ...raw } : { ...DEFAULT_MACROS };
+      } catch (_) {
+        return { ...DEFAULT_MACROS };
+      }
+    }
+
+    let MACROS = loadMacros();
+
+    function saveMacros() {
+      localStorage.setItem(MACRO_STORAGE_KEY, JSON.stringify(MACROS));
+    }
+
     function syncWakeUi() {
       el.wakeInput.value = WAKE_WORDS.join(", ");
       el.activeWakeHint.textContent = `Aktiv: ${WAKE_WORDS.join(", ")}`;
+      el.wakeChips.innerHTML = "";
+      for (const word of WAKE_WORDS) {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        const label = document.createElement("span");
+        label.textContent = word;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.textContent = "×";
+        del.title = `${word} entfernen`;
+        del.addEventListener("click", () => {
+          const next = WAKE_WORDS.filter((w) => w !== word);
+          if (!next.length) {
+            showToast("Mindestens ein Wake-Word nötig");
+            return;
+          }
+          saveWakeWords(next);
+        });
+        chip.append(label, del);
+        el.wakeChips.appendChild(chip);
+      }
     }
 
     function saveWakeWords(list, silent = false) {
@@ -401,6 +682,7 @@
       syncWakeUi();
       if (!silent) {
         log(`Wake-Words gespeichert: ${WAKE_WORDS.join(", ")}`);
+        showToast("Wake-Words gespeichert");
       }
     }
 
@@ -440,6 +722,7 @@
 
     function speak(text) {
       lastReplyText = text;
+      contextState.lastReply = text;
       if (!("speechSynthesis" in window)) return;
 
       clearTimeout(speakFallbackTimer);
@@ -453,6 +736,13 @@
 
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "de-DE";
+      utter.rate = voiceSettings.rate;
+      utter.pitch = voiceSettings.pitch;
+
+      if (voiceSettings.voiceURI) {
+        const chosen = window.speechSynthesis.getVoices().find((v) => v.voiceURI === voiceSettings.voiceURI);
+        if (chosen) utter.voice = chosen;
+      }
 
       const finishSpeaking = () => {
         clearTimeout(speakFallbackTimer);
@@ -468,7 +758,8 @@
 
       utter.onend = finishSpeaking;
       utter.onerror = finishSpeaking;
-      speakFallbackTimer = setTimeout(finishSpeaking, Math.max(1500, text.length * 90));
+      const estimatedMs = (text.length * 90) / Math.max(0.6, voiceSettings.rate);
+      speakFallbackTimer = setTimeout(finishSpeaking, Math.max(1500, estimatedMs));
 
       window.speechSynthesis.speak(utter);
     }
@@ -512,9 +803,7 @@
         const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
         if (!transcript) return;
 
-        if (isSpeaking || Date.now() - lastSpokenAt < 650) {
-          return;
-        }
+        if (isSpeaking || Date.now() - lastSpokenAt < 650) return;
 
         const normTranscript = normalizeCompare(transcript);
         if (
@@ -621,6 +910,7 @@
       const temp = data.current?.temperature_2m;
       const wind = data.current?.wind_speed_10m;
       const msg = `Wetter: Bremerhaven: ${temp} °C, Wind ${wind} km/h.`;
+      contextState.lastWeather = msg;
       log(msg);
       speak(`Bremerhaven hat ${temp} Grad.`);
     }
@@ -635,7 +925,7 @@
     }
 
     function saveStorageArray(key, arr) {
-      localStorage.setItem(key, JSON.stringify(arr.slice(0, 30)));
+      localStorage.setItem(key, JSON.stringify(arr.slice(0, 50)));
     }
 
     function saveNote(text) {
@@ -644,25 +934,9 @@
       const notes = loadStorageArray(NOTES_KEY);
       notes.unshift(`${nowTime()} – ${clean}`);
       saveStorageArray(NOTES_KEY, notes);
-      renderNotes();
+      renderStorageTab();
       log(`Notiz gespeichert: ${clean}`);
-    }
-
-    function renderNotes() {
-      const notes = loadStorageArray(NOTES_KEY);
-      el.notesList.innerHTML = "";
-      if (!notes.length) {
-        const li = document.createElement("li");
-        li.className = "meta";
-        li.textContent = "Keine Notizen gespeichert.";
-        el.notesList.appendChild(li);
-        return;
-      }
-      for (const n of notes) {
-        const li = document.createElement("li");
-        li.textContent = n;
-        el.notesList.appendChild(li);
-      }
+      showToast("Notiz gespeichert");
     }
 
     function addListItem(text) {
@@ -671,26 +945,111 @@
       const list = loadStorageArray(LIST_KEY);
       list.push(clean);
       saveStorageArray(LIST_KEY, list);
-      renderShoppingList();
+      renderStorageTab();
       log(`Auf die Liste gesetzt: ${clean}`);
       speak(`${clean} hinzugefügt.`);
+      showToast("Zur Liste hinzugefügt");
     }
 
-    function renderShoppingList() {
+    function deleteStorageItem(key, index) {
+      const arr = loadStorageArray(key);
+      if (index < 0 || index >= arr.length) return;
+      arr.splice(index, 1);
+      saveStorageArray(key, arr);
+      renderStorageTab();
+      showToast("Eintrag gelöscht");
+    }
+
+    function renderStorageTab() {
+      const notes = loadStorageArray(NOTES_KEY);
       const list = loadStorageArray(LIST_KEY);
-      el.shoppingList.innerHTML = "";
-      if (!list.length) {
-        const li = document.createElement("li");
-        li.className = "meta";
-        li.textContent = "Liste ist leer.";
-        el.shoppingList.appendChild(li);
+      el.tabNotesBtn.textContent = `Notizen (${notes.length})`;
+      el.tabListBtn.textContent = `Liste (${list.length})`;
+      el.tabNotesBtn.classList.toggle("active", activeTab === "notes");
+      el.tabListBtn.classList.toggle("active", activeTab === "list");
+
+      const isNotes = activeTab === "notes";
+      const key = isNotes ? NOTES_KEY : LIST_KEY;
+      const items = isNotes ? notes : list;
+
+      el.storageInput.placeholder = isNotes ? "Neue Notiz..." : "Neuer Listenpunkt...";
+      el.storageList.innerHTML = "";
+
+      if (!items.length) {
+        const empty = document.createElement("li");
+        empty.className = "meta";
+        empty.textContent = isNotes ? "Keine Notizen gespeichert." : "Liste ist leer.";
+        el.storageList.appendChild(empty);
         return;
       }
-      for (const item of list) {
-        const li = document.createElement("li");
-        li.textContent = item;
-        el.shoppingList.appendChild(li);
+
+      items.forEach((entry, idx) => {
+        const row = document.createElement("li");
+        row.className = "item-row";
+        const span = document.createElement("span");
+        span.textContent = entry;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "small danger-soft";
+        delBtn.textContent = "×";
+        delBtn.title = "Löschen";
+        delBtn.addEventListener("click", () => deleteStorageItem(key, idx));
+        row.append(span, delBtn);
+        el.storageList.appendChild(row);
+      });
+    }
+
+    function convertUnit(lower) {
+      const m = lower.match(/^(-?\d+(?:[.,]\d+)?)\s*(cm|mm|m|km|g|kg|°c|c|°f|f)\s+(?:in|nach|zu)\s+(cm|mm|m|km|g|kg|°c|c|°f|f)$/);
+      if (!m) return null;
+
+      const val = Number(m[1].replace(",", "."));
+      const from = m[2].replace("°", "");
+      const to = m[3].replace("°", "");
+      if (!Number.isFinite(val) || from === to) return null;
+
+      if ((from === "c" || from === "f") && (to === "c" || to === "f")) {
+        const res = from === "c" ? (val * 9) / 5 + 32 : ((val - 32) * 5) / 9;
+        return `${val} °${from.toUpperCase()} sind ${Math.round(res * 100) / 100} °${to.toUpperCase()}.`;
       }
+
+      const lengthToM = { mm: 0.001, cm: 0.01, m: 1, km: 1000 };
+      if (from in lengthToM && to in lengthToM) {
+        const res = (val * lengthToM[from]) / lengthToM[to];
+        return `${val} ${from} sind ${Math.round(res * 1e6) / 1e6} ${to}.`;
+      }
+
+      const weightToG = { g: 1, kg: 1000 };
+      if (from in weightToG && to in weightToG) {
+        const res = (val * weightToG[from]) / weightToG[to];
+        return `${val} ${from} sind ${Math.round(res * 1e6) / 1e6} ${to}.`;
+      }
+
+      return null;
+    }
+
+    function calcAreaOrVolume(lower) {
+      const areaMatch = lower.match(/^(?:fläche|flaeche)\s+(?:von\s+)?(.+)$/);
+      if (areaMatch) {
+        const nums = areaMatch[1].match(/\d+(?:[.,]\d+)?/g)?.map((n) => Number(n.replace(",", ".")));
+        if (nums && nums.length >= 2) {
+          const area = Math.round(nums[0] * nums[1] * 1e4) / 1e4;
+          contextState.lastResult = area;
+          return `Fläche: ${area} Quadratmeter.`;
+        }
+      }
+
+      const volMatch = lower.match(/^volumen\s+(?:von\s+)?(.+)$/);
+      if (volMatch) {
+        const nums = volMatch[1].match(/\d+(?:[.,]\d+)?/g)?.map((n) => Number(n.replace(",", ".")));
+        if (nums && nums.length >= 3) {
+          const vol = Math.round(nums[0] * nums[1] * nums[2] * 1e4) / 1e4;
+          contextState.lastResult = vol;
+          return `Volumen: ${vol} Kubikmeter.`;
+        }
+      }
+
+      return null;
     }
 
     function safeCalc(expr) {
@@ -803,6 +1162,46 @@
       window.location.href = fallbackUrl;
     }
 
+    async function startPhoneCall(rawTarget) {
+      const cleanedTarget = rawTarget.trim();
+      const lowerTarget = cleanedTarget.toLowerCase();
+
+      const directNumber = cleanedTarget.replace(/[^\d+]/g, "");
+      const contactKey = Object.keys(CALL_CONTACTS).find((k) => lowerTarget.includes(k));
+      const number = directNumber.length >= 5 ? directNumber : (contactKey ? CALL_CONTACTS[contactKey] : "");
+
+      if (!number && !contactKey) {
+        log(`Kein Kontakt oder keine Nummer erkannt für: "${cleanedTarget}"`);
+        speak("Ich habe keinen passenden Kontakt oder keine Nummer gefunden.");
+        return;
+      }
+
+      if (window.NativeAppLauncher?.callNumber) {
+        try {
+          const ok = await window.NativeAppLauncher.callNumber({
+            name: contactKey || cleanedTarget,
+            number
+          });
+          if (ok) {
+            log(`Anruf über App gestartet: ${contactKey || number}`);
+            speak(`Rufe ${contactKey || number} an.`);
+            return;
+          }
+        } catch (err) {
+          log(`Native-Anruf fehlgeschlagen: ${err.message}`);
+        }
+      }
+
+      if (number) {
+        log(`Öffne Dialer: tel:${number}`);
+        speak(`Wähle ${contactKey || number}.`);
+        window.location.href = `tel:${number}`;
+      } else {
+        log(`Kontakt "${contactKey}" hat keine Nummer hinterlegt.`);
+        speak(`Für ${contactKey} ist keine Nummer hinterlegt.`);
+      }
+    }
+
     function startTimer(sec = 10) {
       clearInterval(timerInterval);
       timerSeconds = sec;
@@ -837,6 +1236,14 @@
       log(`Stoppuhr: Gestoppt bei ${formatStopwatch(swElapsedMs)}.`);
     }
 
+    function recordLap() {
+      const lap = formatStopwatch(swElapsedMs);
+      swLaps.push(lap);
+      const msg = `Runde ${swLaps.length}: ${lap}`;
+      log(msg);
+      speak(msg);
+    }
+
     function resetStopwatch() {
       swRunning = false;
       cancelAnimationFrame(swFrame);
@@ -846,7 +1253,15 @@
       log("Stoppuhr: Zurückgesetzt.");
     }
 
-    async function runCommand(rawText) {
+    async function runMacro(steps) {
+      for (const step of steps) {
+        const cleanStep = step.trim();
+        if (!cleanStep) continue;
+        await runCommand(cleanStep, { recordHistory: false });
+      }
+    }
+
+    async function runCommand(rawText, opts = { recordHistory: true }) {
       const text = rawText.trim();
       if (!text) return;
       const lower = text.toLowerCase();
@@ -855,6 +1270,48 @@
       if (lower === "sei still" || lower === "stopp" || lower === "ruhe") {
         stopSpeaking();
         log("Sprachausgabe gestoppt.");
+        return;
+      }
+
+      if (lower === "nochmal" || lower === "wiederholen") {
+        if (!contextState.lastCommand) {
+          speak("Es gibt keinen vorherigen Befehl.");
+          return;
+        }
+        await runCommand(contextState.lastCommand, { recordHistory: false });
+        return;
+      }
+
+      if (opts.recordHistory) {
+        contextState.lastCommand = text;
+      }
+
+      if (lower.includes("was war das ergebnis")) {
+        if (contextState.lastResult === null) {
+          speak("Kein Rechenergebnis gespeichert.");
+          return;
+        }
+        const msg = `Letztes Ergebnis: ${contextState.lastResult}`;
+        log(msg);
+        speak(msg);
+        return;
+      }
+
+      const macroCreate = lower.match(/^makro\s+([a-z0-9äöüß_-]+)\s*=\s*(.+)$/);
+      if (macroCreate) {
+        const name = macroCreate[1];
+        const steps = macroCreate[2].split(";").map((s) => s.trim()).filter(Boolean);
+        MACROS[name] = steps;
+        saveMacros();
+        const msg = `Makro "${name}" gespeichert (${steps.join(" -> ")}).`;
+        log(msg);
+        speak(`Makro ${name} gespeichert.`);
+        return;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(MACROS, lower)) {
+        log(`Starte Makro: ${lower}`);
+        await runMacro(MACROS[lower]);
         return;
       }
 
@@ -871,12 +1328,44 @@
         return;
       }
 
+      const voiceCallMatch = lower.match(/^(?:ruf|rufe|anruf(?:en)?|call)\s+(.+?)(?:\s+an)?$/);
+      if (voiceCallMatch) {
+        await startPhoneCall(voiceCallMatch[1]);
+        return;
+      }
+
       const openMatch = lower.match(/^(?:öffne|oeffne|starte)\s+(?:die\s+app\s+)?(.+)$/);
       if (openMatch) {
         const spokenName = openMatch[1].trim();
         const matchedKey = Object.keys(APP_TARGETS).find((k) => spokenName.includes(k));
         if (matchedKey) {
           await openTargetApp(matchedKey);
+          return;
+        }
+      }
+
+      const unitRes = convertUnit(lower);
+      if (unitRes) {
+        log(unitRes);
+        speak(unitRes);
+        return;
+      }
+
+      const geoRes = calcAreaOrVolume(lower);
+      if (geoRes) {
+        log(geoRes);
+        speak(geoRes);
+        return;
+      }
+
+      const chooseMatch = lower.match(/^(?:wähle|waehle|entscheide)\s+(?:zwischen\s+)?(.+)$/);
+      if (chooseMatch) {
+        const options = chooseMatch[1].split(/,|oder/).map((s) => s.trim()).filter(Boolean);
+        if (options.length >= 2) {
+          const pick = options[Math.floor(Math.random() * options.length)];
+          const msg = `Auswahl: ${pick}`;
+          log(msg);
+          speak(pick);
           return;
         }
       }
@@ -946,11 +1435,7 @@
       }
 
       if (lower.includes("runde") || lower.includes("zwischenzeit")) {
-        const lap = formatStopwatch(swElapsedMs);
-        swLaps.push(lap);
-        const msg = `Runde ${swLaps.length}: ${lap}`;
-        log(msg);
-        speak(msg);
+        recordLap();
         return;
       }
 
@@ -979,6 +1464,19 @@
         return;
       }
 
+      const followCalcMatch = lower.match(/^(mal|durch|geteilt durch|plus|minus)\s+(.+)$/);
+      if (followCalcMatch && contextState.lastResult !== null) {
+        const combined = `${contextState.lastResult} ${followCalcMatch[1]} ${followCalcMatch[2]}`;
+        const res = safeCalc(combined);
+        if (res !== null) {
+          contextState.lastResult = res;
+          const msg = `Ergebnis: ${res}`;
+          log(msg);
+          speak(`${res}`);
+          return;
+        }
+      }
+
       if (
         lower.startsWith("rechne ") ||
         lower.startsWith("was ist ") ||
@@ -987,6 +1485,7 @@
       ) {
         const res = safeCalc(text);
         if (res !== null) {
+          contextState.lastResult = res;
           const msg = `Ergebnis: ${res}`;
           log(msg);
           speak(`${res}`);
@@ -1019,7 +1518,7 @@
         }
         const removed = notes.shift();
         saveStorageArray(NOTES_KEY, notes);
-        renderNotes();
+        renderStorageTab();
         log(`Notiz gelöscht: ${removed}`);
         speak("Letzte Notiz gelöscht.");
         return;
@@ -1027,6 +1526,14 @@
 
       if (lower.startsWith("auf die liste ")) {
         addListItem(text.slice(14));
+        return;
+      }
+
+      if (lower.includes("liste leeren")) {
+        saveStorageArray(LIST_KEY, []);
+        renderStorageTab();
+        log("Liste geleert.");
+        speak("Liste geleert.");
         return;
       }
 
@@ -1047,6 +1554,7 @@
           await navigator.clipboard.writeText(lastReplyText);
           log(`Kopiert: "${lastReplyText}"`);
           speak("Kopiert.");
+          showToast("Antwort kopiert");
         } catch (_) {
           log("Zwischenablage nicht verfügbar.");
         }
@@ -1070,14 +1578,6 @@
         return;
       }
 
-      const callMatch = lower.match(/^(?:anruf|rufe)\s+(\+?\d[\d\s/-]{4,})$/);
-      if (callMatch) {
-        const num = callMatch[1].replace(/[^\d+]/g, "");
-        log(`Öffne Telefon: tel:${num}`);
-        window.location.href = `tel:${num}`;
-        return;
-      }
-
       if (lower.startsWith("karte ") || lower.startsWith("zeige karte ")) {
         const place = text.replace(/^(?:zeige\s+)?karte\s+/i, "").trim();
         const url = `https://www.openstreetmap.org/search?query=${encodeURIComponent(place)}`;
@@ -1090,6 +1590,46 @@
     }
 
     // Events
+    el.toggleWakeBtn.addEventListener("click", () => {
+      const open = el.wakePanel.classList.toggle("open");
+      el.toggleWakeBtn.classList.toggle("active", open);
+    });
+
+    el.toggleVoiceBtn.addEventListener("click", () => {
+      const open = el.voicePanel.classList.toggle("open");
+      el.toggleVoiceBtn.classList.toggle("active", open);
+      populateVoices();
+    });
+
+    el.voiceSelect.addEventListener("change", () => {
+      voiceSettings.voiceURI = el.voiceSelect.value;
+      saveVoiceSettings();
+      showToast("Stimme gespeichert");
+    });
+
+    el.rateRange.addEventListener("input", () => {
+      voiceSettings.rate = Number(el.rateRange.value);
+      el.rateValue.textContent = voiceSettings.rate.toFixed(2);
+      saveVoiceSettings();
+    });
+
+    el.pitchRange.addEventListener("input", () => {
+      voiceSettings.pitch = Number(el.pitchRange.value);
+      el.pitchValue.textContent = voiceSettings.pitch.toFixed(2);
+      saveVoiceSettings();
+    });
+
+    el.previewVoiceBtn.addEventListener("click", () => {
+      speak(`Tempo ${voiceSettings.rate.toFixed(2)}, Tonhöhe ${voiceSettings.pitch.toFixed(2)}.`);
+    });
+
+    el.resetVoiceBtn.addEventListener("click", () => {
+      voiceSettings = { ...DEFAULT_VOICE_SETTINGS };
+      saveVoiceSettings();
+      syncVoiceControls();
+      showToast("Standard-Klang aktiv");
+    });
+
     el.saveWakeBtn.addEventListener("click", () => {
       saveWakeWords(parseWakeWordsInput(el.wakeInput.value));
     });
@@ -1137,8 +1677,19 @@
       speak("Sprachausgabe funktioniert.");
     });
 
+    el.stopSpeakBtn.addEventListener("click", () => {
+      stopSpeaking();
+      log("Sprachausgabe gestoppt.");
+    });
+
     el.clearLogBtn.addEventListener("click", () => {
       el.logBox.textContent = "";
+    });
+
+    el.autoScrollBtn.addEventListener("click", () => {
+      autoScroll = !autoScroll;
+      el.autoScrollBtn.classList.toggle("active", autoScroll);
+      showToast(autoScroll ? "Auto-Scroll an" : "Auto-Scroll aus");
     });
 
     el.cmdForm.addEventListener("submit", (e) => {
@@ -1159,6 +1710,31 @@
       saveNote(val);
     });
 
+    el.tabNotesBtn.addEventListener("click", () => {
+      activeTab = "notes";
+      renderStorageTab();
+    });
+
+    el.tabListBtn.addEventListener("click", () => {
+      activeTab = "list";
+      renderStorageTab();
+    });
+
+    el.addStorageBtn.addEventListener("click", () => {
+      const val = el.storageInput.value.trim();
+      if (!val) return;
+      el.storageInput.value = "";
+      if (activeTab === "notes") saveNote(val);
+      else addListItem(val);
+    });
+
+    el.storageInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        el.addStorageBtn.click();
+      }
+    });
+
     function tickStopwatch() {
       if (!swRunning) return;
       const now = performance.now();
@@ -1170,15 +1746,21 @@
 
     el.swStartBtn.addEventListener("click", startStopwatch);
     el.swStopBtn.addEventListener("click", stopStopwatch);
+    el.swLapBtn.addEventListener("click", recordLap);
     el.swResetBtn.addEventListener("click", resetStopwatch);
 
     window.addEventListener("error", (e) => showError(`JS-Fehler: ${e.message}`));
 
+    if ("speechSynthesis" in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
     syncWakeUi();
-    renderNotes();
-    renderShoppingList();
+    syncVoiceControls();
+    renderStorageTab();
     updateClockLine();
-    log("System: Bereit. Teste TTS Test, Wetter Bremerhaven oder Stoppuhr Start.");
+    log("System: Bereit. Öffne 'Stimme' für TTS-Auswahl, Tempo und Tonhöhe.");
   </script>
 </body>
 </html>
