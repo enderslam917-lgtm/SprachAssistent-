@@ -245,12 +245,51 @@
       <h2>Notizen (localStorage)</h2>
       <ul id="notesList" class="notes-list"></ul>
     </section>
+
+    <section class="card">
+      <h2>Liste (localStorage)</h2>
+      <ul id="shoppingList" class="notes-list"></ul>
+    </section>
   </main>
 
   <script>
     const DEFAULT_WAKE_WORDS = ["hey assi", "hallo assi", "assistent", "computer", "assi"];
     const WAKE_WORDS_KEY = "sprachassistent_wake_words_v1";
     const NOTES_KEY = "sprachassistent_notes_v1";
+    const LIST_KEY = "sprachassistent_list_v1";
+
+    const APP_TARGETS = {
+      whatsapp: {
+        packageName: "com.whatsapp",
+        scheme: "whatsapp://",
+        webFallback: "https://wa.me/"
+      },
+      youtube: {
+        packageName: "com.google.android.youtube",
+        scheme: "vnd.youtube://",
+        webFallback: "https://www.youtube.com"
+      },
+      spotify: {
+        packageName: "com.spotify.music",
+        scheme: "spotify:",
+        webFallback: "https://open.spotify.com"
+      },
+      maps: {
+        packageName: "com.google.android.apps.maps",
+        scheme: "geo:0,0?q=",
+        webFallback: "https://www.openstreetmap.org"
+      },
+      kamera: {
+        packageName: "com.android.camera2",
+        scheme: "",
+        webFallback: ""
+      },
+      einstellungen: {
+        packageName: "com.android.settings",
+        scheme: "",
+        webFallback: ""
+      }
+    };
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
@@ -261,6 +300,7 @@
     let isSpeaking = false;
     let lastSpokenAt = 0;
     let lastSpokenText = "";
+    let lastReplyText = "";
     let speakFallbackTimer = null;
 
     let timerSeconds = 0;
@@ -270,6 +310,7 @@
     let swElapsedMs = 0;
     let swLastTick = 0;
     let swFrame = null;
+    let swLaps = [];
 
     const el = {
       errorBanner: document.getElementById("errorBanner"),
@@ -291,7 +332,8 @@
       swStartBtn: document.getElementById("swStartBtn"),
       swStopBtn: document.getElementById("swStopBtn"),
       swResetBtn: document.getElementById("swResetBtn"),
-      notesList: document.getElementById("notesList")
+      notesList: document.getElementById("notesList"),
+      shoppingList: document.getElementById("shoppingList")
     };
 
     function showError(msg) {
@@ -381,7 +423,23 @@
       }
     }
 
+    function stopSpeaking() {
+      clearTimeout(speakFallbackTimer);
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      isSpeaking = false;
+      lastSpokenAt = Date.now();
+      if (mode === "standby") {
+        clearRestartTimer();
+        restartTimer = setTimeout(() => {
+          if (mode === "standby" && !isSpeaking) startRecognitionSession();
+        }, 300);
+      }
+    }
+
     function speak(text) {
+      lastReplyText = text;
       if (!("speechSynthesis" in window)) return;
 
       clearTimeout(speakFallbackTimer);
@@ -567,26 +625,31 @@
       speak(`Bremerhaven hat ${temp} Grad.`);
     }
 
-    function loadNotes() {
+    function loadStorageArray(key) {
       try {
-        return JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
+        const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
       } catch (_) {
         return [];
       }
     }
 
+    function saveStorageArray(key, arr) {
+      localStorage.setItem(key, JSON.stringify(arr.slice(0, 30)));
+    }
+
     function saveNote(text) {
       const clean = text.trim();
       if (!clean) return;
-      const notes = loadNotes();
+      const notes = loadStorageArray(NOTES_KEY);
       notes.unshift(`${nowTime()} – ${clean}`);
-      localStorage.setItem(NOTES_KEY, JSON.stringify(notes.slice(0, 30)));
+      saveStorageArray(NOTES_KEY, notes);
       renderNotes();
       log(`Notiz gespeichert: ${clean}`);
     }
 
     function renderNotes() {
-      const notes = loadNotes();
+      const notes = loadStorageArray(NOTES_KEY);
       el.notesList.innerHTML = "";
       if (!notes.length) {
         const li = document.createElement("li");
@@ -600,6 +663,144 @@
         li.textContent = n;
         el.notesList.appendChild(li);
       }
+    }
+
+    function addListItem(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      const list = loadStorageArray(LIST_KEY);
+      list.push(clean);
+      saveStorageArray(LIST_KEY, list);
+      renderShoppingList();
+      log(`Auf die Liste gesetzt: ${clean}`);
+      speak(`${clean} hinzugefügt.`);
+    }
+
+    function renderShoppingList() {
+      const list = loadStorageArray(LIST_KEY);
+      el.shoppingList.innerHTML = "";
+      if (!list.length) {
+        const li = document.createElement("li");
+        li.className = "meta";
+        li.textContent = "Liste ist leer.";
+        el.shoppingList.appendChild(li);
+        return;
+      }
+      for (const item of list) {
+        const li = document.createElement("li");
+        li.textContent = item;
+        el.shoppingList.appendChild(li);
+      }
+    }
+
+    function safeCalc(expr) {
+      let clean = expr
+        .toLowerCase()
+        .replace(/was ist|wie viel ist|rechne|bitte/g, " ")
+        .replace(/wurzel aus|quadratwurzel aus/g, " sqrt ")
+        .replace(/zum quadrat|im quadrat/g, " ^ 2 ")
+        .replace(/\bhoch\b/g, " ^ ")
+        .replace(/(\d+(?:[.,]\d+)?)\s*prozent\s+von\s+(\d+(?:[.,]\d+)?)/g, (_, p, v) =>
+          `(${Number(p.replace(",", "."))} / 100 * ${Number(v.replace(",", "."))})`
+        )
+        .replace(/\bmal\b|\bx\b/g, "*")
+        .replace(/\bgeteilt durch\b|\bdurch\b/g, "/")
+        .replace(/\bplus\b/g, "+")
+        .replace(/\bminus\b/g, "-")
+        .replace(/,/g, ".")
+        .replace(/[^0-9a-z+\-*/^().\s]/g, " ")
+        .trim();
+
+      clean = clean.replace(/(^|\()\s*-\s*(\d+(?:\.\d+)?)/g, "$1(0 - $2)");
+
+      const tokens = clean.match(/(sqrt|\d+(?:\.\d+)?|[+\-*/^()])/g);
+      if (!tokens || !tokens.length) return null;
+
+      const output = [];
+      const ops = [];
+      const prec = { "+": 1, "-": 1, "*": 2, "/": 2, "^": 3, sqrt: 4 };
+      const rightAssoc = { "^": true, sqrt: true };
+
+      for (const t of tokens) {
+        if (/^\d+(?:\.\d+)?$/.test(t)) {
+          output.push(Number(t));
+        } else if (t === "sqrt") {
+          ops.push(t);
+        } else if (t === "(") {
+          ops.push(t);
+        } else if (t === ")") {
+          while (ops.length && ops[ops.length - 1] !== "(") output.push(ops.pop());
+          ops.pop();
+          if (ops[ops.length - 1] === "sqrt") output.push(ops.pop());
+        } else {
+          while (
+            ops.length &&
+            ops[ops.length - 1] !== "(" &&
+            (prec[ops[ops.length - 1]] > prec[t] ||
+              (prec[ops[ops.length - 1]] === prec[t] && !rightAssoc[t]))
+          ) {
+            output.push(ops.pop());
+          }
+          ops.push(t);
+        }
+      }
+      while (ops.length) output.push(ops.pop());
+
+      const stack = [];
+      for (const item of output) {
+        if (typeof item === "number") {
+          stack.push(item);
+        } else if (item === "sqrt") {
+          const a = stack.pop();
+          if (a === undefined || a < 0) return null;
+          stack.push(Math.sqrt(a));
+        } else {
+          const b = stack.pop();
+          const a = stack.pop();
+          if (a === undefined || b === undefined) return null;
+          if (item === "+") stack.push(a + b);
+          if (item === "-") stack.push(a - b);
+          if (item === "*") stack.push(a * b);
+          if (item === "/") stack.push(b === 0 ? NaN : a / b);
+          if (item === "^") stack.push(a ** b);
+        }
+      }
+
+      const result = stack[0];
+      return Number.isFinite(result) ? Math.round(result * 1e6) / 1e6 : null;
+    }
+
+    async function openTargetApp(key) {
+      const target = APP_TARGETS[key];
+      if (!target) {
+        log(`App nicht hinterlegt: ${key}`);
+        speak(`Ich kenne die App ${key} noch nicht.`);
+        return;
+      }
+
+      if (window.NativeAppLauncher?.openPackage) {
+        try {
+          const ok = await window.NativeAppLauncher.openPackage(target.packageName);
+          if (ok) {
+            log(`Starte App nativ: ${key} (${target.packageName})`);
+            speak(`Öffne ${key}.`);
+            return;
+          }
+        } catch (err) {
+          log(`Native-Start fehlgeschlagen: ${err.message}`);
+        }
+      }
+
+      const fallbackUrl = target.scheme || target.webFallback;
+      if (!fallbackUrl) {
+        log(`Kein Browser-Fallback für ${key} vorhanden (nur in App-Wrapper verfügbar).`);
+        speak(`Für ${key} wird die App-Version benötigt.`);
+        return;
+      }
+
+      log(`Versuche App-Start (${key}): ${fallbackUrl}`);
+      speak(`Öffne ${key}.`);
+      window.location.href = fallbackUrl;
     }
 
     function startTimer(sec = 10) {
@@ -620,11 +821,65 @@
       }, 1000);
     }
 
+    function startStopwatch() {
+      if (swRunning) return;
+      swRunning = true;
+      swLastTick = performance.now();
+      log("Stoppuhr: Gestartet.");
+      swFrame = requestAnimationFrame(tickStopwatch);
+    }
+
+    function stopStopwatch() {
+      if (!swRunning) return;
+      swRunning = false;
+      cancelAnimationFrame(swFrame);
+      updateClockLine();
+      log(`Stoppuhr: Gestoppt bei ${formatStopwatch(swElapsedMs)}.`);
+    }
+
+    function resetStopwatch() {
+      swRunning = false;
+      cancelAnimationFrame(swFrame);
+      swElapsedMs = 0;
+      swLaps = [];
+      updateClockLine();
+      log("Stoppuhr: Zurückgesetzt.");
+    }
+
     async function runCommand(rawText) {
       const text = rawText.trim();
       if (!text) return;
       const lower = text.toLowerCase();
       log(`Du: ${text}`);
+
+      if (lower === "sei still" || lower === "stopp" || lower === "ruhe") {
+        stopSpeaking();
+        log("Sprachausgabe gestoppt.");
+        return;
+      }
+
+      if (lower.includes("standby aus") || lower.includes("standby beenden")) {
+        stopRecognition();
+        wakeArmed = false;
+        setUiMode("idle", "Bereit", "");
+        log("Standby / Wake-Word beendet.");
+        return;
+      }
+
+      if (lower.includes("log leeren")) {
+        el.logBox.textContent = "";
+        return;
+      }
+
+      const openMatch = lower.match(/^(?:öffne|oeffne|starte)\s+(?:die\s+app\s+)?(.+)$/);
+      if (openMatch) {
+        const spokenName = openMatch[1].trim();
+        const matchedKey = Object.keys(APP_TARGETS).find((k) => spokenName.includes(k));
+        if (matchedKey) {
+          await openTargetApp(matchedKey);
+          return;
+        }
+      }
 
       if (lower.includes("wetter")) {
         try {
@@ -642,9 +897,60 @@
         return;
       }
 
-      if (lower.includes("timer")) {
-        const match = lower.match(/(\d+)/);
-        startTimer(match ? Number(match[1]) : 10);
+      if (lower.includes("wochentag") || lower.includes("datum")) {
+        const now = new Date();
+        const weekday = now.toLocaleDateString("de-DE", { weekday: "long" });
+        const fullDate = now.toLocaleDateString("de-DE");
+        const msg = `Heute ist ${weekday}, der ${fullDate}.`;
+        log(msg);
+        speak(msg);
+        return;
+      }
+
+      if (lower.includes("tage bis weihnachten")) {
+        const now = new Date();
+        let xmas = new Date(now.getFullYear(), 11, 24);
+        if (now > xmas) xmas = new Date(now.getFullYear() + 1, 11, 24);
+        const days = Math.ceil((xmas - now) / 86400000);
+        const msg = `Noch ${days} Tage bis Heiligabend.`;
+        log(msg);
+        speak(msg);
+        return;
+      }
+
+      if (lower.includes("timer") || lower.includes("erinnere mich")) {
+        const minMatch = lower.match(/(\d+)\s*(min|minute|minuten)/);
+        const secMatch = lower.match(/(\d+)\s*(s|sek|sekunde|sekunden)/);
+        const anyMatch = lower.match(/(\d+)/);
+        let seconds = 10;
+        if (minMatch) seconds = Number(minMatch[1]) * 60;
+        else if (secMatch) seconds = Number(secMatch[1]);
+        else if (anyMatch) seconds = Number(anyMatch[1]);
+        startTimer(seconds);
+        return;
+      }
+
+      if (lower.includes("stoppuhr start") || lower.includes("stoppuhr starten")) {
+        startStopwatch();
+        return;
+      }
+
+      if (lower.includes("stoppuhr stopp") || lower.includes("stoppuhr anhalten")) {
+        stopStopwatch();
+        return;
+      }
+
+      if (lower.includes("stoppuhr reset") || lower.includes("stoppuhr zurücksetzen")) {
+        resetStopwatch();
+        return;
+      }
+
+      if (lower.includes("runde") || lower.includes("zwischenzeit")) {
+        const lap = formatStopwatch(swElapsedMs);
+        swLaps.push(lap);
+        const msg = `Runde ${swLaps.length}: ${lap}`;
+        log(msg);
+        speak(msg);
         return;
       }
 
@@ -662,8 +968,121 @@
         return;
       }
 
+      const rangeMatch = lower.match(/zufallszahl\s+(?:zwischen\s+)?(\d+)\s+(?:und|bis)\s+(\d+)/);
+      if (rangeMatch) {
+        const min = Math.min(Number(rangeMatch[1]), Number(rangeMatch[2]));
+        const max = Math.max(Number(rangeMatch[1]), Number(rangeMatch[2]));
+        const num = Math.floor(Math.random() * (max - min + 1)) + min;
+        const msg = `Zufallszahl: ${num}`;
+        log(msg);
+        speak(`${num}.`);
+        return;
+      }
+
+      if (
+        lower.startsWith("rechne ") ||
+        lower.startsWith("was ist ") ||
+        lower.startsWith("wie viel ist ") ||
+        /\b(mal|durch|geteilt durch|plus|minus|hoch|quadrat|wurzel|prozent)\b/.test(lower)
+      ) {
+        const res = safeCalc(text);
+        if (res !== null) {
+          const msg = `Ergebnis: ${res}`;
+          log(msg);
+          speak(`${res}`);
+          return;
+        }
+      }
+
       if (lower.startsWith("notiz ")) {
         saveNote(text.slice(6));
+        return;
+      }
+
+      if (lower.includes("notizen vorlesen")) {
+        const notes = loadStorageArray(NOTES_KEY);
+        if (!notes.length) {
+          speak("Keine Notizen gespeichert.");
+          return;
+        }
+        const spoken = notes.slice(0, 5).join(". ");
+        log(`Notizen: ${spoken}`);
+        speak(spoken);
+        return;
+      }
+
+      if (lower.includes("letzte notiz löschen")) {
+        const notes = loadStorageArray(NOTES_KEY);
+        if (!notes.length) {
+          speak("Keine Notizen zum Löschen.");
+          return;
+        }
+        const removed = notes.shift();
+        saveStorageArray(NOTES_KEY, notes);
+        renderNotes();
+        log(`Notiz gelöscht: ${removed}`);
+        speak("Letzte Notiz gelöscht.");
+        return;
+      }
+
+      if (lower.startsWith("auf die liste ")) {
+        addListItem(text.slice(14));
+        return;
+      }
+
+      if (lower.includes("liste vorlesen")) {
+        const list = loadStorageArray(LIST_KEY);
+        const msg = list.length ? `Auf der Liste: ${list.join(", ")}.` : "Die Liste ist leer.";
+        log(msg);
+        speak(msg);
+        return;
+      }
+
+      if (lower.includes("kopiere letzte antwort")) {
+        if (!lastReplyText) {
+          log("Keine letzte Antwort vorhanden.");
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(lastReplyText);
+          log(`Kopiert: "${lastReplyText}"`);
+          speak("Kopiert.");
+        } catch (_) {
+          log("Zwischenablage nicht verfügbar.");
+        }
+        return;
+      }
+
+      if (lower.startsWith("whatsapp ")) {
+        const rest = text.slice(9).trim();
+        const phoneMatch = rest.match(/^(?:an\s+)?(\+?\d[\d\s/-]{5,})\s+(?:text\s+)?(.+)$/i);
+        let url = "https://wa.me/";
+        if (phoneMatch) {
+          const phone = phoneMatch[1].replace(/\D/g, "");
+          const msg = phoneMatch[2].replace(/^text\s+/i, "").trim();
+          url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+        } else {
+          const msg = rest.replace(/^text\s+/i, "").trim();
+          url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        }
+        log(`Öffne WhatsApp-Entwurf: ${url}`);
+        window.open(url, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      const callMatch = lower.match(/^(?:anruf|rufe)\s+(\+?\d[\d\s/-]{4,})$/);
+      if (callMatch) {
+        const num = callMatch[1].replace(/[^\d+]/g, "");
+        log(`Öffne Telefon: tel:${num}`);
+        window.location.href = `tel:${num}`;
+        return;
+      }
+
+      if (lower.startsWith("karte ") || lower.startsWith("zeige karte ")) {
+        const place = text.replace(/^(?:zeige\s+)?karte\s+/i, "").trim();
+        const url = `https://www.openstreetmap.org/search?query=${encodeURIComponent(place)}`;
+        log(`Öffne Karte: ${place}`);
+        window.open(url, "_blank", "noopener,noreferrer");
         return;
       }
 
@@ -749,34 +1168,15 @@
       swFrame = requestAnimationFrame(tickStopwatch);
     }
 
-    el.swStartBtn.addEventListener("click", () => {
-      if (swRunning) return;
-      swRunning = true;
-      swLastTick = performance.now();
-      log("Stoppuhr: Gestartet.");
-      swFrame = requestAnimationFrame(tickStopwatch);
-    });
-
-    el.swStopBtn.addEventListener("click", () => {
-      if (!swRunning) return;
-      swRunning = false;
-      cancelAnimationFrame(swFrame);
-      updateClockLine();
-      log(`Stoppuhr: Gestoppt bei ${formatStopwatch(swElapsedMs)}.`);
-    });
-
-    el.swResetBtn.addEventListener("click", () => {
-      swRunning = false;
-      cancelAnimationFrame(swFrame);
-      swElapsedMs = 0;
-      updateClockLine();
-      log("Stoppuhr: Zurückgesetzt.");
-    });
+    el.swStartBtn.addEventListener("click", startStopwatch);
+    el.swStopBtn.addEventListener("click", stopStopwatch);
+    el.swResetBtn.addEventListener("click", resetStopwatch);
 
     window.addEventListener("error", (e) => showError(`JS-Fehler: ${e.message}`));
 
     syncWakeUi();
     renderNotes();
+    renderShoppingList();
     updateClockLine();
     log("System: Bereit. Teste TTS Test, Wetter Bremerhaven oder Stoppuhr Start.");
   </script>
