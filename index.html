@@ -140,6 +140,15 @@
       font-size: 0.92rem;
     }
 
+    .wake-box {
+      background: #0d1329;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
     .log {
       background: #090d1c;
       border: 1px solid var(--border);
@@ -189,6 +198,18 @@
         <button id="standbyBtn" type="button">Standby / Wake-Word</button>
       </div>
 
+      <div class="wake-box">
+        <div class="meta">Eigene Wake-Words (durch Komma getrennt):</div>
+        <div class="input-row">
+          <input id="wakeInput" type="text" placeholder="z. B. hey assi, jarvis, computer" autocomplete="off" />
+          <button id="saveWakeBtn" class="primary" type="button">Speichern</button>
+        </div>
+        <div class="row">
+          <button id="resetWakeBtn" type="button">Standard wiederherstellen</button>
+          <span id="activeWakeHint" class="meta"></span>
+        </div>
+      </div>
+
       <div class="row">
         <button id="ttsBtn" type="button">TTS Test</button>
         <button id="clearLogBtn" type="button">Log leeren</button>
@@ -227,7 +248,8 @@
   </main>
 
   <script>
-    const WAKE_WORDS = ["hey assi", "hallo assi", "assistent", "computer", "assi"];
+    const DEFAULT_WAKE_WORDS = ["hey assi", "hallo assi", "assistent", "computer", "assi"];
+    const WAKE_WORDS_KEY = "sprachassistent_wake_words_v1";
     const NOTES_KEY = "sprachassistent_notes_v1";
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -255,6 +277,10 @@
       statusText: document.getElementById("statusText"),
       micBtn: document.getElementById("micBtn"),
       standbyBtn: document.getElementById("standbyBtn"),
+      wakeInput: document.getElementById("wakeInput"),
+      saveWakeBtn: document.getElementById("saveWakeBtn"),
+      resetWakeBtn: document.getElementById("resetWakeBtn"),
+      activeWakeHint: document.getElementById("activeWakeHint"),
       ttsBtn: document.getElementById("ttsBtn"),
       clearLogBtn: document.getElementById("clearLogBtn"),
       cmdForm: document.getElementById("cmdForm"),
@@ -282,8 +308,58 @@
       el.logBox.scrollTop = el.logBox.scrollHeight;
     }
 
+    function normalizeWakeText(text) {
+      return text
+        .toLowerCase()
+        .replace(/[.,!?;:-]/g, " ")
+        .replace(/\basse\b|\basy\b|\baxi\b/g, "assi")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
     function normalizeCompare(text) {
       return text.toLowerCase().replace(/[^a-z0-9äöüß]+/gi, " ").trim();
+    }
+
+    function parseWakeWordsInput(raw) {
+      const items = raw
+        .split(",")
+        .map((w) => normalizeWakeText(w))
+        .filter(Boolean);
+      return Array.from(new Set(items));
+    }
+
+    function loadWakeWords() {
+      try {
+        const raw = localStorage.getItem(WAKE_WORDS_KEY);
+        if (!raw) return [...DEFAULT_WAKE_WORDS];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [...DEFAULT_WAKE_WORDS];
+        const cleaned = parsed.map((w) => normalizeWakeText(String(w))).filter(Boolean);
+        return cleaned.length ? Array.from(new Set(cleaned)) : [...DEFAULT_WAKE_WORDS];
+      } catch (_) {
+        return [...DEFAULT_WAKE_WORDS];
+      }
+    }
+
+    let WAKE_WORDS = loadWakeWords();
+
+    function syncWakeUi() {
+      el.wakeInput.value = WAKE_WORDS.join(", ");
+      el.activeWakeHint.textContent = `Aktiv: ${WAKE_WORDS.join(", ")}`;
+    }
+
+    function saveWakeWords(list, silent = false) {
+      if (!list.length) {
+        log("Wake-Words: Bitte mindestens ein Triggerwort angeben.");
+        return;
+      }
+      WAKE_WORDS = Array.from(new Set(list));
+      localStorage.setItem(WAKE_WORDS_KEY, JSON.stringify(WAKE_WORDS));
+      syncWakeUi();
+      if (!silent) {
+        log(`Wake-Words gespeichert: ${WAKE_WORDS.join(", ")}`);
+      }
     }
 
     function clearRestartTimer() {
@@ -432,15 +508,6 @@
       } catch (err) {
         log(`Startfehler: ${err.message}`);
       }
-    }
-
-    function normalizeWakeText(text) {
-      return text
-        .toLowerCase()
-        .replace(/[.,!?;:-]/g, " ")
-        .replace(/\basse\b|\basy\b|\baxi\b/g, "assi")
-        .replace(/\s+/g, " ")
-        .trim();
     }
 
     function handleSpokenText(transcript) {
@@ -604,6 +671,21 @@
     }
 
     // Events
+    el.saveWakeBtn.addEventListener("click", () => {
+      saveWakeWords(parseWakeWordsInput(el.wakeInput.value));
+    });
+
+    el.wakeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        saveWakeWords(parseWakeWordsInput(el.wakeInput.value));
+      }
+    });
+
+    el.resetWakeBtn.addEventListener("click", () => {
+      saveWakeWords(DEFAULT_WAKE_WORDS);
+    });
+
     el.micBtn.addEventListener("click", () => {
       if (mode === "mic") {
         stopRecognition();
@@ -693,6 +775,7 @@
 
     window.addEventListener("error", (e) => showError(`JS-Fehler: ${e.message}`));
 
+    syncWakeUi();
     renderNotes();
     updateClockLine();
     log("System: Bereit. Teste TTS Test, Wetter Bremerhaven oder Stoppuhr Start.");
