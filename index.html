@@ -387,7 +387,7 @@
       </div>
 
       <form id="cmdForm" class="input-row">
-        <input id="cmdInput" type="text" placeholder="Befehl, wetter morgen, regnet es heute, 180 cm in m..." autocomplete="off" />
+        <input id="cmdInput" type="text" placeholder="Befehl, wurzel aus 1e40, 3. wurzel aus 27, wetter morgen..." autocomplete="off" />
         <button class="primary" type="submit">Senden</button>
       </form>
 
@@ -395,7 +395,7 @@
         <button class="small" type="button" data-cmd="Wetter Bremerhaven">Wetter</button>
         <button class="small" type="button" data-cmd="Wetter morgen">Morgen</button>
         <button class="small" type="button" data-cmd="Regnet es heute">Regen-Check</button>
-        <button class="small" type="button" data-cmd="Uhrzeit & KW">Uhrzeit &amp; KW</button>
+        <button class="small" type="button" data-cmd="rechne wurzel aus 1e40">BigInt-Wurzel</button>
         <button class="small" type="button" data-cmd="nochmal">Nochmal</button>
         <button class="small" type="button" data-cmd="training">Training</button>
         <button id="saveNoteBtn" class="small" type="button">+ Notiz</button>
@@ -1216,11 +1216,69 @@
       return null;
     }
 
+    function bigIntSqrt(n) {
+      if (n < 0n) return null;
+      if (n < 2n) return n;
+      let x = n;
+      let y = (x + 1n) >> 1n;
+      while (y < x) {
+        x = y;
+        y = (x + n / x) >> 1n;
+      }
+      return x;
+    }
+
+    function bigIntNthRoot(n, k) {
+      if (k < 1n || n < 0n) return null;
+      if (n < 2n) return n;
+      if (k === 1n) return n;
+      const kMinus1 = k - 1n;
+      let x = 1n << BigInt(Math.max(1, Math.ceil(n.toString(2).length / Number(k))));
+      while (true) {
+        const xPow = x ** kMinus1;
+        const next = (kMinus1 * x + n / xPow) / k;
+        if (next >= x) return x;
+        x = next;
+      }
+    }
+
+    function parseBigIntLiteral(raw) {
+      const s = raw.trim().replace(/\s+/g, "");
+      if (/^[+-]?\d+$/.test(s)) return BigInt(s);
+      const sci = s.match(/^([+-]?\d+)(?:\.(\d+))?[eE]\+?(\d+)$/);
+      if (!sci) return null;
+      const sign = sci[1].startsWith("-") ? -1n : 1n;
+      const intPart = sci[1].replace(/^[+-]/, "");
+      const frac = sci[2] || "";
+      const exp = Number(sci[3]);
+      const shift = exp - frac.length;
+      if (shift < 0 || !Number.isSafeInteger(shift)) return null;
+      return sign * BigInt(intPart + frac) * (10n ** BigInt(shift));
+    }
+
     function safeCalc(expr) {
-      let clean = expr
-        .toLowerCase()
+      const rawLower = expr.toLowerCase();
+
+      const bigRootMatch = rawLower.match(
+        /(?:(dritte|3\.?)\s*wurzel\s*(?:aus|von)?\s*|(?:quadrat)?wurzel\s*(?:aus|von)?\s*)([+-]?\d[\d\s.,eE+]*)/
+      );
+      if (bigRootMatch) {
+        const isCube = Boolean(bigRootMatch[1]);
+        const numStr = bigRootMatch[2].trim();
+        const bigVal = parseBigIntLiteral(numStr);
+        if (bigVal !== null && (bigVal > BigInt(Number.MAX_SAFE_INTEGER) || /e\s*\+?\s*\d{3,}/i.test(numStr))) {
+          const root = isCube ? bigIntNthRoot(bigVal, 3n) : bigIntSqrt(bigVal);
+          if (root === null) return { error: "Wurzel aus negativer Zahl nicht reell." };
+          return { value: root.toString(), exactBigInt: true };
+        }
+      }
+
+      let clean = rawLower
         .replace(/was ist|wie viel ist|rechne|bitte/g, " ")
-        .replace(/wurzel aus|quadratwurzel aus/g, " sqrt ")
+        .replace(/(?:dritte|3\.?)\s*wurzel\s*(?:aus|von)?\s*\(([^)]+)\)/g, " ( ($1) ^ (1 / 3) ) ")
+        .replace(/(?:dritte|3\.?)\s*wurzel\s*(?:aus|von)?\s*(\d+(?:[.,]\d+)?(?:e[+-]?\d+)?)/g, " ( $1 ^ (1 / 3) ) ")
+        .replace(/(?:quadrat)?wurzel\s*(?:aus|von)?\s*\(([^)]+)\)/g, " sqrt($1) ")
+        .replace(/(?:quadrat)?wurzel\s*(?:aus|von)?\s*(\d+(?:[.,]\d+)?(?:e[+-]?\d+)?)/g, " sqrt($1) ")
         .replace(/zum quadrat|im quadrat/g, " ^ 2 ")
         .replace(/\bhoch\b/g, " ^ ")
         .replace(/(\d+(?:[.,]\d+)?)\s*prozent\s+von\s+(\d+(?:[.,]\d+)?)/g, (_, p, v) =>
@@ -1234,9 +1292,9 @@
         .replace(/[^0-9a-z+\-*/^().\s]/g, " ")
         .trim();
 
-      clean = clean.replace(/(^|\()\s*-\s*(\d+(?:\.\d+)?)/g, "$1(0 - $2)");
+      clean = clean.replace(/(^|\()\s*-\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)/g, "$1(0 - $2)");
 
-      const tokens = clean.match(/(sqrt|\d+(?:\.\d+)?|[+\-*/^()])/g);
+      const tokens = clean.match(/(sqrt|\d+(?:\.\d+)?(?:e[+-]?\d+)?|[+\-*/^()])/g);
       if (!tokens || !tokens.length) return null;
 
       const output = [];
@@ -1245,7 +1303,7 @@
       const rightAssoc = { "^": true, sqrt: true };
 
       for (const t of tokens) {
-        if (/^\d+(?:\.\d+)?$/.test(t)) {
+        if (/^\d/.test(t) && !/^sqrt$/.test(t)) {
           output.push(Number(t));
         } else if (t === "sqrt") {
           ops.push(t);
@@ -1275,7 +1333,7 @@
           stack.push(item);
         } else if (item === "sqrt") {
           const a = stack.pop();
-          if (a === undefined || a < 0) return null;
+          if (a === undefined || a < 0) return { error: "Wurzel aus negativer Zahl nicht reell." };
           stack.push(Math.sqrt(a));
         } else {
           const b = stack.pop();
@@ -1290,7 +1348,30 @@
       }
 
       const result = stack[0];
-      return Number.isFinite(result) ? Math.round(result * 1e6) / 1e6 : null;
+      if (result === Infinity || result === -Infinity) {
+        return { error: "Ergebnis über dem JavaScript-Limit (Infinity)." };
+      }
+      if (!Number.isFinite(result)) return null;
+      return { value: result, exactBigInt: false };
+    }
+
+    function reportCalcResult(calcRes, openFollowUp) {
+      if (calcRes?.error) {
+        log(calcRes.error);
+        speak(calcRes.error, { openFollowUp });
+        return true;
+      }
+      if (calcRes && calcRes.value !== undefined) {
+        const displayVal = calcRes.exactBigInt
+          ? calcRes.value
+          : String(Number(calcRes.value.toPrecision(12)));
+        contextState.lastResult = calcRes.exactBigInt ? displayVal : calcRes.value;
+        const msg = `Ergebnis: ${displayVal}`;
+        log(msg);
+        speak(msg, { openFollowUp });
+        return true;
+      }
+      return false;
     }
 
     async function openTargetApp(key) {
@@ -1656,15 +1737,10 @@
 
       const followCalcMatch = lower.match(/^(mal|durch|geteilt durch|plus|minus)\s+(.+)$/);
       if (followCalcMatch && contextState.lastResult !== null) {
-        const combined = `${contextState.lastResult} ${followCalcMatch[1]} ${followCalcMatch[2]}`;
-        const res = safeCalc(combined);
-        if (res !== null) {
-          contextState.lastResult = res;
-          const msg = `Ergebnis: ${res}`;
-          log(msg);
-          speak(`${res}`, { openFollowUp });
-          return;
-        }
+        const base = String(contextState.lastResult);
+        const combined = `${base} ${followCalcMatch[1]} ${followCalcMatch[2]}`;
+        const calcRes = safeCalc(combined);
+        if (reportCalcResult(calcRes, openFollowUp)) return;
       }
 
       if (
@@ -1673,14 +1749,8 @@
         lower.startsWith("wie viel ist ") ||
         /\b(mal|durch|geteilt durch|plus|minus|hoch|quadrat|wurzel|prozent)\b/.test(lower)
       ) {
-        const res = safeCalc(text);
-        if (res !== null) {
-          contextState.lastResult = res;
-          const msg = `Ergebnis: ${res}`;
-          log(msg);
-          speak(`${res}`, { openFollowUp });
-          return;
-        }
+        const calcRes = safeCalc(text);
+        if (reportCalcResult(calcRes, openFollowUp)) return;
       }
 
       if (lower.startsWith("notiz ")) {
@@ -1971,7 +2041,7 @@
     syncVoiceControls();
     renderStorageTab();
     updateClockLine();
-    log("System: Bereit. Teste 'wetter morgen', 'regnet es heute' oder 'wetter heute'.");
+    log("System: Bereit. BigInt-Wurzeln, Wetter-Vorhersage, Wake-Ton & Follow-up (5s) sind aktiv.");
   </script>
 </body>
 </html>
