@@ -227,7 +227,7 @@
   </main>
 
   <script>
-    const WAKE_WORDS = ["assistent", "hey assi", "hallo assi", "computer"];
+    const WAKE_WORDS = ["hey assi", "hallo assi", "assistent", "computer", "assi"];
     const NOTES_KEY = "sprachassistent_notes_v1";
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -381,17 +381,39 @@
       }
     }
 
+    function normalizeWakeText(text) {
+      return text
+        .toLowerCase()
+        .replace(/[.,!?;:-]/g, " ")
+        .replace(/\basse\b|\basy\b|\baxi\b/g, "assi")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
     function handleSpokenText(transcript) {
-      const clean = transcript.toLowerCase();
+      const clean = normalizeWakeText(transcript);
 
       if (mode === "standby" && !wakeArmed) {
-        const hit = WAKE_WORDS.some((w) => clean.includes(w));
-        if (hit) {
-          wakeArmed = true;
-          log("Wake-Word erkannt! Sage jetzt deinen Befehl.");
-          setUiMode("standby", "Wake-Word aktiv (Befehl?)", "listening");
-          speak("Ja?");
+        const matchedWord = WAKE_WORDS.find((w) => clean.includes(w));
+        if (!matchedWord) {
+          log(`Wake-Word nicht erkannt in: "${clean}"`);
+          return;
         }
+
+        wakeArmed = true;
+        const afterWake = clean.slice(clean.indexOf(matchedWord) + matchedWord.length).trim();
+
+        if (afterWake.length > 1) {
+          log(`Wake-Word ("${matchedWord}") + Befehl erkannt: ${afterWake}`);
+          runCommand(afterWake);
+          wakeArmed = false;
+          setUiMode("standby", "Standby (Wake-Word)", "standby");
+          return;
+        }
+
+        log(`Wake-Word ("${matchedWord}") erkannt! Sage jetzt deinen Befehl.`);
+        setUiMode("standby", "Wake-Word aktiv (Befehl?)", "listening");
+        speak("Ja?");
         return;
       }
 
