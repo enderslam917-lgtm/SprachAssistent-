@@ -236,6 +236,11 @@
     let wakeArmed = false;
     let restartTimer = null;
 
+    let isSpeaking = false;
+    let lastSpokenAt = 0;
+    let lastSpokenText = "";
+    let speakFallbackTimer = null;
+
     let timerSeconds = 0;
     let timerInterval = null;
 
@@ -277,11 +282,60 @@
       el.logBox.scrollTop = el.logBox.scrollHeight;
     }
 
+    function normalizeCompare(text) {
+      return text.toLowerCase().replace(/[^a-z0-9äöüß]+/gi, " ").trim();
+    }
+
+    function clearRestartTimer() {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+    }
+
+    function stopRecognition() {
+      clearRestartTimer();
+      if (recognition) {
+        const active = recognition;
+        recognition = null;
+        active.onresult = null;
+        active.onerror = null;
+        active.onend = null;
+        try { active.abort(); } catch (_) {}
+      }
+    }
+
     function speak(text) {
       if (!("speechSynthesis" in window)) return;
+
+      clearTimeout(speakFallbackTimer);
       window.speechSynthesis.cancel();
+
+      const wasStandby = mode === "standby";
+      stopRecognition();
+
+      isSpeaking = true;
+      lastSpokenText = normalizeCompare(text);
+
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "de-DE";
+
+      const finishSpeaking = () => {
+        clearTimeout(speakFallbackTimer);
+        isSpeaking = false;
+        lastSpokenAt = Date.now();
+        if (wasStandby && mode === "standby") {
+          clearRestartTimer();
+          restartTimer = setTimeout(() => {
+            if (mode === "standby" && !isSpeaking) startRecognitionSession();
+          }, 550);
+        }
+      };
+
+      utter.onend = finishSpeaking;
+      utter.onerror = finishSpeaking;
+      speakFallbackTimer = setTimeout(finishSpeaking, Math.max(1500, text.length * 90));
+
       window.speechSynthesis.speak(utter);
     }
 
@@ -307,25 +361,6 @@
       el.clockLine.textContent = `Timer: ${timerTxt} | Stoppuhr: ${formatStopwatch(swElapsedMs)}`;
     }
 
-    function clearRestartTimer() {
-      if (restartTimer) {
-        clearTimeout(restartTimer);
-        restartTimer = null;
-      }
-    }
-
-    function stopRecognition() {
-      clearRestartTimer();
-      if (recognition) {
-        const active = recognition;
-        recognition = null;
-        active.onresult = null;
-        active.onerror = null;
-        active.onend = null;
-        try { active.abort(); } catch (_) {}
-      }
-    }
-
     function createRecognition() {
       if (!SpeechRecognition) {
         showError("SpeechRecognition wird in diesem Browser nicht unterstützt.");
@@ -342,11 +377,27 @@
       rec.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
         if (!transcript) return;
+
+        if (isSpeaking || Date.now() - lastSpokenAt < 650) {
+          return;
+        }
+
+        const normTranscript = normalizeCompare(transcript);
+        if (
+          lastSpokenText &&
+          Date.now() - lastSpokenAt < 8000 &&
+          (normTranscript === lastSpokenText || lastSpokenText.includes(normTranscript))
+        ) {
+          log(`Echo ignoriert: "${transcript}"`);
+          return;
+        }
+
         log(`Gehört (${mode}): ${transcript}`);
         handleSpokenText(transcript);
       };
 
       rec.onerror = (event) => {
+        if (isSpeaking && (event.error === "aborted" || event.error === "audio-capture")) return;
         log(`Spracherkennung Fehler: ${event.error}`);
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
           showError("Mikrofon-Zugriff wurde blockiert. Bitte Berechtigung in Chrome prüfen.");
@@ -356,10 +407,11 @@
       };
 
       rec.onend = () => {
+        if (isSpeaking) return;
         if (mode === "standby") {
           clearRestartTimer();
           restartTimer = setTimeout(() => {
-            if (mode === "standby") startRecognitionSession();
+            if (mode === "standby" && !isSpeaking) startRecognitionSession();
           }, 350);
         } else if (mode === "mic") {
           setUiMode("idle", "Bereit", "");
@@ -370,6 +422,7 @@
     }
 
     function startRecognitionSession() {
+      if (isSpeaking) return;
       stopRecognition();
       const rec = createRecognition();
       if (!rec) return;
@@ -576,7 +629,6 @@
       setUiMode("standby", "Standby (Wake-Word)", "standby");
       log(`Standby aktiv. Wake-Words: ${WAKE_WORDS.join(", ")}`);
       speak("Standby aktiv.");
-      startRecognitionSession();
     });
 
     el.ttsBtn.addEventListener("click", () => {
