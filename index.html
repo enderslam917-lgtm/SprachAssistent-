@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE html><!DOCTYPE html>
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
@@ -811,6 +811,8 @@
       el.drawerBackdrop.classList.toggle("open", open);
       if (open) {
         populateVoices();
+        setTimeout(populateVoices, 250);
+        setTimeout(populateVoices, 900);
         updateBackupPreview();
       }
     }
@@ -893,28 +895,34 @@
     }
 
     function populateVoices() {
-      if (!("speechSynthesis" in window)) return;
-      const voices = window.speechSynthesis.getVoices();
-      const germanVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("de"));
+      if (!("speechSynthesis" in window)) {
+        el.voiceSelect.innerHTML = '<option value="">TTS nicht verfügbar</option>';
+        return;
+      }
+
+      const voices = window.speechSynthesis.getVoices() || [];
+      const germanVoices = voices.filter((v) => (v.lang || "").toLowerCase().startsWith("de"));
       const list = germanVoices.length ? germanVoices : voices;
 
+      const previousValue = el.voiceSelect.value || voiceSettings.voiceURI || "";
       el.voiceSelect.innerHTML = "";
+
       const autoOpt = document.createElement("option");
       autoOpt.value = "";
-      autoOpt.textContent = "Systemstandard (Deutsch)";
+      autoOpt.textContent = list.length
+        ? "Systemstandard (Deutsch)"
+        : "Systemstandard (Stimmen werden geladen...)";
       el.voiceSelect.appendChild(autoOpt);
 
-      list.forEach((v) => {
+      list.forEach((v, idx) => {
         const opt = document.createElement("option");
-        opt.value = v.voiceURI;
-        opt.textContent = `${v.name} (${v.lang})`;
+        opt.value = v.voiceURI || v.name || `voice-${idx}`;
+        opt.textContent = `${v.name || "Stimme"} (${v.lang || "auto"})`;
         el.voiceSelect.appendChild(opt);
       });
 
-      el.voiceSelect.value =
-        voiceSettings.voiceURI && list.some((v) => v.voiceURI === voiceSettings.voiceURI)
-          ? voiceSettings.voiceURI
-          : "";
+      const hasSaved = Array.from(el.voiceSelect.options).some((o) => o.value === previousValue);
+      el.voiceSelect.value = hasSaved ? previousValue : "";
     }
 
     function showToast(msg) {
@@ -1115,7 +1123,10 @@
       utter.pitch = voiceSettings.pitch;
 
       if (voiceSettings.voiceURI) {
-        const chosen = window.speechSynthesis.getVoices().find((v) => v.voiceURI === voiceSettings.voiceURI);
+        const voices = window.speechSynthesis.getVoices() || [];
+        const chosen = voices.find(
+          (v) => v.voiceURI === voiceSettings.voiceURI || v.name === voiceSettings.voiceURI
+        );
         if (chosen) utter.voice = chosen;
       }
 
@@ -2008,6 +2019,2041 @@
     if ("speechSynthesis" in window) {
       populateVoices();
       window.speechSynthesis.onvoiceschanged = populateVoices;
+      window.speechSynthesis.addEventListener("voiceschanged", populateVoices);
+      setTimeout(populateVoices, 500);
+    }
+
+    syncWakeUi();
+    syncVoiceControls();
+    renderStorageTab();
+    updateClockLine();
+    log("System: Bereit. Visualizer, Fokus-States, Timer-Kacheln & Backup-Vorschau aktiv.");
+  </script>
+</body>
+</html>
+
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sprachassistent V1</title>
+  <style>
+    :root {
+      --bg: #070b17;
+      --surface: #0e152b;
+      --surface-2: #152040;
+      --surface-3: #1d2c57;
+      --text: #eef3ff;
+      --muted: #b2c0ea;
+      --accent: #7c5cff;
+      --accent-2: #22d3ee;
+      --ok: #16a34a;
+      --warn: #b45309;
+      --danger: #ef4444;
+      --border: rgba(148, 163, 255, 0.2);
+      --glow: 0 0 24px rgba(124, 92, 255, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-2);
+      outline-offset: 2px;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(124, 92, 255, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 10%, rgba(34, 211, 238, 0.12), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(21, 32, 64, 0.92), rgba(14, 21, 43, 0.97));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+      box-shadow: var(--glow);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .visualizer {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(7, 11, 23, 0.72);
+      border: 1px solid var(--border);
+    }
+
+    .visualizer span {
+      width: 3px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--ok);
+      transition: height 0.15s ease, background 0.2s ease;
+    }
+
+    .visualizer span:nth-child(2) { height: 11px; }
+    .visualizer span:nth-child(3) { height: 15px; }
+    .visualizer span:nth-child(4) { height: 10px; }
+    .visualizer span:nth-child(5) { height: 6px; }
+
+    .visualizer.standby span { background: #f59e0b; }
+    .visualizer.listening span { background: var(--accent-2); animation: wave 0.7s ease-in-out infinite; }
+    .visualizer.followup span { background: #c084fc; animation: wave 0.9s ease-in-out infinite; }
+    .visualizer.speaking span { background: var(--accent); animation: wave 0.45s ease-in-out infinite; }
+    .visualizer.error span { background: var(--danger); }
+
+    .visualizer.listening span:nth-child(2),
+    .visualizer.speaking span:nth-child(2) { animation-delay: 0.1s; }
+    .visualizer.listening span:nth-child(3),
+    .visualizer.speaking span:nth-child(3) { animation-delay: 0.2s; }
+    .visualizer.listening span:nth-child(4),
+    .visualizer.speaking span:nth-child(4) { animation-delay: 0.3s; }
+    .visualizer.listening span:nth-child(5),
+    .visualizer.speaking span:nth-child(5) { animation-delay: 0.4s; }
+
+    @keyframes wave {
+      0%, 100% { height: 5px; }
+      50% { height: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .visualizer span { animation: none !important; }
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      font-size: 1.18rem;
+      letter-spacing: -0.01em;
+    }
+
+    h2 { font-size: 1.02rem; }
+    h3 { font-size: 0.94rem; color: var(--accent-2); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      background: rgba(7, 11, 23, 0.78);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tone-badge {
+      color: #f3e8ff;
+      border-color: rgba(192, 132, 252, 0.42);
+      background: rgba(124, 92, 255, 0.22);
+      font-weight: 600;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      min-height: 40px;
+      padding: 0;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 42px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover { border-color: rgba(34, 211, 238, 0.5); }
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #5b45e0);
+      border-color: transparent;
+    }
+
+    button.active {
+      outline: 2px solid var(--accent-2);
+      background: #233363;
+    }
+
+    button.green { background: var(--ok); border-color: transparent; }
+    button.brown { background: var(--warn); border-color: transparent; }
+
+    button.danger-soft {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+
+    button.small {
+      min-height: 34px;
+      padding: 6px 11px;
+      font-size: 0.84rem;
+      border-radius: 10px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    input, select {
+      width: 100%;
+      min-height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(7, 11, 23, 0.86);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.94rem;
+    }
+
+    input[type="range"] {
+      padding: 0;
+      min-height: 28px;
+      accent-color: var(--accent-2);
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .clock-tiles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .clock-tile {
+      background: rgba(7, 11, 23, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+    }
+
+    .clock-tile.running {
+      border-color: rgba(34, 211, 238, 0.65);
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    .clock-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.83rem;
+    }
+
+    .chip button {
+      all: unset;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 0 2px;
+    }
+
+    .log {
+      background: #060913;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 155px;
+      max-height: 270px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), #5b45e0);
+      border-color: transparent;
+      outline: none;
+    }
+
+    .item-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(7, 11, 23, 0.76);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+    }
+
+    .error-banner {
+      display: none;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 15, 0.74);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 60;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(430px, 100vw);
+      height: 100vh;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 18px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 14px;
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      z-index: 70;
+      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-body {
+      overflow-y: auto;
+      display: grid;
+      gap: 14px;
+      padding-right: 2px;
+    }
+
+    .settings-box {
+      background: rgba(7, 11, 23, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .preview-box {
+      background: rgba(21, 32, 64, 0.55);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    .slider-row { display: grid; gap: 4px; }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .toggle-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .toggle-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      min-height: 18px;
+      accent-color: var(--accent-2);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(20px);
+      background: #1d2c57;
+      color: var(--text);
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 90;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div id="errorBanner" class="error-banner"></div>
+
+    <section class="card">
+      <div class="header">
+        <div class="brand">
+          <div id="visualizer" class="visualizer" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <h1>Sprachassistent V1</h1>
+        </div>
+
+        <div class="header-actions">
+          <span id="toneBadge" class="pill tone-badge">Ton: Normal</span>
+          <span id="statusText" class="pill">Bereit</span>
+          <button id="openSettingsBtn" class="icon-btn" type="button" title="Einstellungen" aria-label="Einstellungen öffnen">⚙</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <button id="micBtn" class="primary" type="button">Mikrofon starten</button>
+        <button id="standbyBtn" type="button">Standby / Wake-Word</button>
+      </div>
+
+      <div class="row">
+        <button class="small" type="button" data-cmd="Wetter Bremerhaven">Wetter</button>
+        <button class="small" type="button" data-cmd="Wetter morgen">Morgen</button>
+        <button class="small" type="button" data-cmd="Regnet es heute">Regen-Check</button>
+        <button class="small" type="button" data-cmd="rechne wurzel aus 1e40">BigInt-Wurzel</button>
+        <button id="ttsBtn" class="small" type="button">TTS Test</button>
+        <button id="stopSpeakBtn" class="small danger-soft" type="button">Stopp</button>
+        <button id="saveNoteBtn" class="small" type="button">+ Notiz</button>
+      </div>
+
+      <form id="cmdForm" class="input-row">
+        <input id="cmdInput" type="text" placeholder="Befehl, sei beleidigt, wurzel aus 1e40, wetter morgen..." autocomplete="off" />
+        <button class="primary" type="submit">Senden</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="header">
+        <h2>Ausgabe &amp; Live-Log</h2>
+        <div class="header-actions">
+          <button id="autoScrollBtn" class="small active" type="button">Auto-Scroll</button>
+          <button id="clearLogBtn" class="small" type="button">Log leeren</button>
+        </div>
+      </div>
+
+      <div class="clock-tiles">
+        <div id="timerTile" class="clock-tile">
+          <span>Timer</span>
+          <span id="timerVal" class="clock-val">aus</span>
+        </div>
+        <div id="swTile" class="clock-tile">
+          <span>Stoppuhr</span>
+          <span id="swVal" class="clock-val">00:00.0</span>
+        </div>
+      </div>
+
+      <div id="logBox" class="log"></div>
+
+      <div class="row">
+        <button id="swStartBtn" class="green small" type="button">Start</button>
+        <button id="swStopBtn" class="brown small" type="button">Stopp</button>
+        <button id="swLapBtn" class="small" type="button">Runde</button>
+        <button id="swResetBtn" class="small" type="button">Reset</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <button id="tabNotesBtn" class="tab-btn active" type="button">Notizen (0)</button>
+        <button id="tabListBtn" class="tab-btn" type="button">Liste (0)</button>
+      </div>
+      <div class="input-row">
+        <input id="storageInput" type="text" placeholder="Neuen Eintrag hinzufügen..." autocomplete="off" />
+        <button id="addStorageBtn" class="primary" type="button">Hinzufügen</button>
+      </div>
+      <ul id="storageList" class="item-list"></ul>
+    </section>
+  </main>
+
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="settingsDrawer" class="drawer" aria-label="Einstellungen">
+    <div class="header">
+      <h2>Einstellungen</h2>
+      <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Einstellungen schließen">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="settings-box">
+        <h3>Tonfall &amp; Stimme</h3>
+        <select id="toneSelect" aria-label="Tonfall auswählen">
+          <option value="normal">Tonfall: Normal</option>
+          <option value="sassy">Tonfall: Frech</option>
+          <option value="sulky">Tonfall: Beleidigt</option>
+        </select>
+        <select id="voiceSelect" aria-label="Stimme auswählen"></select>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Sprechtempo (Rate)</span>
+            <span id="rateValue">1.00</span>
+          </div>
+          <input id="rateRange" type="range" min="0.6" max="1.6" step="0.05" value="1.0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Tonhöhe (Pitch)</span>
+            <span id="pitchValue">1.00</span>
+          </div>
+          <input id="pitchRange" type="range" min="0.6" max="1.5" step="0.05" value="1.0" />
+        </div>
+
+        <div class="row">
+          <button id="previewVoiceBtn" class="small primary" type="button">Stimme testen</button>
+          <button id="resetVoiceBtn" class="small" type="button">Standard-Klang</button>
+        </div>
+      </div>
+
+      <div class="settings-box">
+        <h3>Wake-Word &amp; Audio</h3>
+        <div class="input-row">
+          <input id="wakeInput" type="text" placeholder="z. B. hey jochen, jarvis" autocomplete="off" />
+          <button id="saveWakeBtn" class="primary small" type="button">Speichern</button>
+        </div>
+        <div id="wakeChips" class="chips"></div>
+        <div class="row">
+          <button id="resetWakeBtn" class="small" type="button">Standard</button>
+          <span id="activeWakeHint" class="meta"></span>
+        </div>
+        <label class="toggle-check">
+          <input id="wakeToneToggle" type="checkbox" checked />
+          <span>Kurzer Ton beim Wake-Word</span>
+        </label>
+        <label class="toggle-check">
+          <input id="followUpToggle" type="checkbox" checked />
+          <span>Follow-up-Fenster nach Antworten (5s)</span>
+        </label>
+      </div>
+
+      <div class="settings-box">
+        <h3>Backup (JSON Export / Import)</h3>
+        <div id="backupPreview" class="preview-box">Noch kein Backup geprüft.</div>
+        <div class="row">
+          <button id="exportJsonBtn" class="small primary" type="button">JSON exportieren</button>
+          <button id="importJsonBtn" class="small" type="button">JSON importieren</button>
+          <input id="importJsonInput" type="file" accept="application/json" hidden />
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const DEFAULT_WAKE_WORDS = ["hey assi", "hallo assi", "assistent", "computer", "assi"];
+    const WAKE_WORDS_KEY = "sprachassistent_wake_words_v1";
+    const VOICE_SETTINGS_KEY = "sprachassistent_voice_settings_v1";
+    const AUDIO_PREFS_KEY = "sprachassistent_audio_prefs_v1";
+    const TONE_KEY = "sprachassistent_tone_v1";
+    const NOTES_KEY = "sprachassistent_notes_v1";
+    const LIST_KEY = "sprachassistent_list_v1";
+    const MACRO_STORAGE_KEY = "sprachassistent_macros_v1";
+
+    const FOLLOW_UP_MS = 5000;
+
+    const DEFAULT_VOICE_SETTINGS = { voiceURI: "", rate: 1.0, pitch: 1.0 };
+    const DEFAULT_AUDIO_PREFS = { wakeTone: true, followUp: true };
+    const DEFAULT_MACROS = {
+      feierabend: ["wetter", "standby aus"],
+      training: ["stoppuhr reset", "stoppuhr start"]
+    };
+
+    const SULKY_LINES = {
+      wake: [
+        "Was denn schon wieder?",
+        "Ich hab auch besseres zu tun. Was willst du?",
+        "Ja, ja, ich höre. Mach schnell.",
+        "Schon wieder wach. Fantastisch.",
+        "Hast du keinen Knopf für Feierabend?"
+      ],
+      unknown: [
+        "Keine Ahnung, was das soll. Sprichst du überhaupt Deutsch?",
+        "Das verstehe ich nicht – und ehrlich gesagt hab ich auch keine Lust zu raten.",
+        "Klingt nach Tippfehler im Gehirn. Sag es nochmal, falls es Sinn ergibt.",
+        "Beeindruckend. Das war komplett gar nichts."
+      ],
+      repeat: [
+        "Nochmal? Hast du nicht zugehört?",
+        "Wie oft denn noch? Na gut, ein letztes Mal.",
+        "Ich bin ein Browser-Skript, kein Tonbandgerät."
+      ],
+      stop: [
+        "Ja, bin ja schon still. Dramaqueen.",
+        "Ruhe? Endlich.",
+        "Sehr gern. War eh anstrengend."
+      ],
+      weather: [
+        "Geh halt aus dem Fenster gucken.",
+        "Norddeutschland halt. Nass, windig, fertig."
+      ],
+      timer: [
+        "Ich zähle jetzt die Sekunden für dich. Spannend.",
+        "Timer läuft. Nicht vergessen zu atmen."
+      ]
+    };
+
+    const APP_TARGETS = {
+      whatsapp: { packageName: "com.whatsapp", scheme: "whatsapp://", webFallback: "https://wa.me/" },
+      youtube: { packageName: "com.google.android.youtube", scheme: "vnd.youtube://", webFallback: "https://www.youtube.com" },
+      spotify: { packageName: "com.spotify.music", scheme: "spotify:", webFallback: "https://open.spotify.com" },
+      maps: { packageName: "com.google.android.apps.maps", scheme: "geo:0,0?q=", webFallback: "https://www.openstreetmap.org" },
+      kamera: { packageName: "com.android.camera2", scheme: "", webFallback: "" },
+      einstellungen: { packageName: "com.android.settings", scheme: "", webFallback: "" }
+    };
+
+    const CALL_CONTACTS = {
+      celine: "+491700000000",
+      bastian: "+491710000000",
+      anthony: "+491720000000"
+    };
+
+    const contextState = { lastResult: null, lastReply: "", lastWeather: "", lastCommand: "" };
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    let audioCtx = null;
+    let recognition = null;
+    let mode = "idle";
+    let wakeArmed = false;
+    let followUpUntil = 0;
+    let followUpTimer = null;
+    let restartTimer = null;
+    let activeTab = "notes";
+    let autoScroll = true;
+
+    let isSpeaking = false;
+    let lastSpokenAt = 0;
+    let lastSpokenText = "";
+    let lastReplyText = "";
+    let speakFallbackTimer = null;
+    let toastTimer = null;
+
+    let timerSeconds = 0;
+    let timerInterval = null;
+
+    let swRunning = false;
+    let swElapsedMs = 0;
+    let swLastTick = 0;
+    let swFrame = null;
+    let swLaps = [];
+
+    const el = {
+      errorBanner: document.getElementById("errorBanner"),
+      visualizer: document.getElementById("visualizer"),
+      statusText: document.getElementById("statusText"),
+      toneBadge: document.getElementById("toneBadge"),
+      openSettingsBtn: document.getElementById("openSettingsBtn"),
+      closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+      drawerBackdrop: document.getElementById("drawerBackdrop"),
+      settingsDrawer: document.getElementById("settingsDrawer"),
+      micBtn: document.getElementById("micBtn"),
+      standbyBtn: document.getElementById("standbyBtn"),
+      wakeInput: document.getElementById("wakeInput"),
+      wakeChips: document.getElementById("wakeChips"),
+      saveWakeBtn: document.getElementById("saveWakeBtn"),
+      resetWakeBtn: document.getElementById("resetWakeBtn"),
+      activeWakeHint: document.getElementById("activeWakeHint"),
+      wakeToneToggle: document.getElementById("wakeToneToggle"),
+      followUpToggle: document.getElementById("followUpToggle"),
+      voiceSelect: document.getElementById("voiceSelect"),
+      toneSelect: document.getElementById("toneSelect"),
+      rateRange: document.getElementById("rateRange"),
+      pitchRange: document.getElementById("pitchRange"),
+      rateValue: document.getElementById("rateValue"),
+      pitchValue: document.getElementById("pitchValue"),
+      previewVoiceBtn: document.getElementById("previewVoiceBtn"),
+      resetVoiceBtn: document.getElementById("resetVoiceBtn"),
+      backupPreview: document.getElementById("backupPreview"),
+      exportJsonBtn: document.getElementById("exportJsonBtn"),
+      importJsonBtn: document.getElementById("importJsonBtn"),
+      importJsonInput: document.getElementById("importJsonInput"),
+      ttsBtn: document.getElementById("ttsBtn"),
+      stopSpeakBtn: document.getElementById("stopSpeakBtn"),
+      clearLogBtn: document.getElementById("clearLogBtn"),
+      autoScrollBtn: document.getElementById("autoScrollBtn"),
+      cmdForm: document.getElementById("cmdForm"),
+      cmdInput: document.getElementById("cmdInput"),
+      saveNoteBtn: document.getElementById("saveNoteBtn"),
+      timerTile: document.getElementById("timerTile"),
+      timerVal: document.getElementById("timerVal"),
+      swTile: document.getElementById("swTile"),
+      swVal: document.getElementById("swVal"),
+      logBox: document.getElementById("logBox"),
+      swStartBtn: document.getElementById("swStartBtn"),
+      swStopBtn: document.getElementById("swStopBtn"),
+      swLapBtn: document.getElementById("swLapBtn"),
+      swResetBtn: document.getElementById("swResetBtn"),
+      tabNotesBtn: document.getElementById("tabNotesBtn"),
+      tabListBtn: document.getElementById("tabListBtn"),
+      storageInput: document.getElementById("storageInput"),
+      addStorageBtn: document.getElementById("addStorageBtn"),
+      storageList: document.getElementById("storageList"),
+      toast: document.getElementById("toast")
+    };
+
+    const savedTone = localStorage.getItem(TONE_KEY);
+    let assistantTone = ["normal", "sassy", "sulky"].includes(savedTone) ? savedTone : "normal";
+
+    function updateToneBadge() {
+      const label = assistantTone === "sulky" ? "Beleidigt" : assistantTone === "sassy" ? "Frech" : "Normal";
+      el.toneBadge.textContent = `Ton: ${label}`;
+    }
+
+    function setAssistantTone(nextTone, silent = false) {
+      if (!["normal", "sassy", "sulky"].includes(nextTone)) return;
+      assistantTone = nextTone;
+      localStorage.setItem(TONE_KEY, assistantTone);
+      el.toneSelect.value = assistantTone;
+      updateToneBadge();
+      updateBackupPreview();
+      if (!silent) {
+        const label = assistantTone === "sulky" ? "Beleidigt" : assistantTone === "sassy" ? "Frech" : "Normal";
+        log(`Tonfall: ${label}`);
+        showToast(`Tonfall: ${label}`);
+      }
+    }
+
+    function pickToneLine(category, fallbackText) {
+      if (assistantTone === "normal") return fallbackText;
+      const pool = SULKY_LINES[category];
+      if (!pool || !pool.length) return fallbackText;
+      const line = pool[Math.floor(Math.random() * pool.length)];
+      if (!fallbackText) return line;
+      return assistantTone === "sulky" ? line : `${line} ${fallbackText}`;
+    }
+
+    function openDrawer(open) {
+      el.settingsDrawer.classList.toggle("open", open);
+      el.drawerBackdrop.classList.toggle("open", open);
+      if (open) {
+        populateVoices();
+        setTimeout(populateVoices, 250);
+        setTimeout(populateVoices, 900);
+        updateBackupPreview();
+      }
+    }
+
+    function loadAudioPrefs() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(AUDIO_PREFS_KEY) || "null");
+        if (!raw || typeof raw !== "object") return { ...DEFAULT_AUDIO_PREFS };
+        return { wakeTone: raw.wakeTone !== false, followUp: raw.followUp !== false };
+      } catch (_) {
+        return { ...DEFAULT_AUDIO_PREFS };
+      }
+    }
+
+    let audioPrefs = loadAudioPrefs();
+
+    function saveAudioPrefs() {
+      localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify(audioPrefs));
+    }
+
+    function playTone(kind = "wake") {
+      if (!audioPrefs.wakeTone) return;
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCtor) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioContextCtor();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        if (kind === "followup") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+        } else {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.12);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      } catch (_) {}
+    }
+
+    function loadVoiceSettings() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(VOICE_SETTINGS_KEY) || "null");
+        if (!raw || typeof raw !== "object") return { ...DEFAULT_VOICE_SETTINGS };
+        const rate = Number(raw.rate);
+        const pitch = Number(raw.pitch);
+        return {
+          voiceURI: typeof raw.voiceURI === "string" ? raw.voiceURI : "",
+          rate: Number.isFinite(rate) ? Math.min(1.6, Math.max(0.6, rate)) : 1.0,
+          pitch: Number.isFinite(pitch) ? Math.min(1.5, Math.max(0.6, pitch)) : 1.0
+        };
+      } catch (_) {
+        return { ...DEFAULT_VOICE_SETTINGS };
+      }
+    }
+
+    let voiceSettings = loadVoiceSettings();
+
+    function saveVoiceSettings() {
+      localStorage.setItem(VOICE_SETTINGS_KEY, JSON.stringify(voiceSettings));
+    }
+
+    function syncVoiceControls() {
+      el.rateRange.value = String(voiceSettings.rate);
+      el.pitchRange.value = String(voiceSettings.pitch);
+      el.rateValue.textContent = voiceSettings.rate.toFixed(2);
+      el.pitchValue.textContent = voiceSettings.pitch.toFixed(2);
+      el.toneSelect.value = assistantTone;
+      updateToneBadge();
+      if (voiceSettings.voiceURI) el.voiceSelect.value = voiceSettings.voiceURI;
+    }
+
+    function populateVoices() {
+      if (!("speechSynthesis" in window)) {
+        el.voiceSelect.innerHTML = '<option value="">TTS nicht verfügbar</option>';
+        return;
+      }
+
+      const voices = window.speechSynthesis.getVoices() || [];
+      const germanVoices = voices.filter((v) => (v.lang || "").toLowerCase().startsWith("de"));
+      const list = germanVoices.length ? germanVoices : voices;
+
+      const previousValue = el.voiceSelect.value || voiceSettings.voiceURI || "";
+      el.voiceSelect.innerHTML = "";
+
+      const autoOpt = document.createElement("option");
+      autoOpt.value = "";
+      autoOpt.textContent = list.length
+        ? "Systemstandard (Deutsch)"
+        : "Systemstandard (Stimmen werden geladen...)";
+      el.voiceSelect.appendChild(autoOpt);
+
+      list.forEach((v, idx) => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI || v.name || `voice-${idx}`;
+        opt.textContent = `${v.name || "Stimme"} (${v.lang || "auto"})`;
+        el.voiceSelect.appendChild(opt);
+      });
+
+      const hasSaved = Array.from(el.voiceSelect.options).some((o) => o.value === previousValue);
+      el.voiceSelect.value = hasSaved ? previousValue : "";
+    }
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove("show"), 1800);
+    }
+
+    function showError(msg) {
+      el.errorBanner.textContent = msg;
+      el.errorBanner.style.display = "block";
+    }
+
+    function nowTime() {
+      return new Date().toLocaleTimeString("de-DE", { hour12: false });
+    }
+
+    function log(msg) {
+      el.logBox.textContent += `[${nowTime()}] ${msg}\n`;
+      if (autoScroll) el.logBox.scrollTop = el.logBox.scrollHeight;
+    }
+
+    function normalizeWakeText(text) {
+      return text
+        .toLowerCase()
+        .replace(/[.,!?;:-]/g, " ")
+        .replace(/\basse\b|\basy\b|\baxi\b/g, "assi")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function normalizeCompare(text) {
+      return text.toLowerCase().replace(/[^a-z0-9äöüß]+/gi, " ").trim();
+    }
+
+    function parseWakeWordsInput(raw) {
+      return Array.from(new Set(raw.split(",").map((w) => normalizeWakeText(w)).filter(Boolean)));
+    }
+
+    function loadWakeWords() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(WAKE_WORDS_KEY) || "null");
+        if (!Array.isArray(parsed)) return [...DEFAULT_WAKE_WORDS];
+        const cleaned = parsed.map((w) => normalizeWakeText(String(w))).filter(Boolean);
+        return cleaned.length ? Array.from(new Set(cleaned)) : [...DEFAULT_WAKE_WORDS];
+      } catch (_) {
+        return [...DEFAULT_WAKE_WORDS];
+      }
+    }
+
+    let WAKE_WORDS = loadWakeWords();
+
+    function loadMacros() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(MACRO_STORAGE_KEY) || "null");
+        return raw && typeof raw === "object" ? { ...DEFAULT_MACROS, ...raw } : { ...DEFAULT_MACROS };
+      } catch (_) {
+        return { ...DEFAULT_MACROS };
+      }
+    }
+
+    let MACROS = loadMacros();
+
+    function saveMacros() {
+      localStorage.setItem(MACRO_STORAGE_KEY, JSON.stringify(MACROS));
+    }
+
+    function loadStorageArray(key) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveStorageArray(key, arr) {
+      localStorage.setItem(key, JSON.stringify(arr.slice(0, 50)));
+    }
+
+    function updateBackupPreview(extraLabel = "") {
+      const notesCount = loadStorageArray(NOTES_KEY).length;
+      const listCount = loadStorageArray(LIST_KEY).length;
+      const macroCount = Object.keys(MACROS).length;
+      const prefix = extraLabel ? `${extraLabel} – ` : "";
+      el.backupPreview.textContent =
+        `${prefix}Aktuell: ${notesCount} Notizen, ${listCount} Listenpunkte, ${WAKE_WORDS.length} Wake-Words, ${macroCount} Makros, Ton: ${assistantTone}.`;
+    }
+
+    function syncWakeUi() {
+      el.wakeInput.value = WAKE_WORDS.join(", ");
+      el.activeWakeHint.textContent = `Aktiv: ${WAKE_WORDS.join(", ")}`;
+      el.wakeToneToggle.checked = audioPrefs.wakeTone;
+      el.followUpToggle.checked = audioPrefs.followUp;
+      el.wakeChips.innerHTML = "";
+      for (const word of WAKE_WORDS) {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        const label = document.createElement("span");
+        label.textContent = word;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.textContent = "×";
+        del.addEventListener("click", () => {
+          const next = WAKE_WORDS.filter((w) => w !== word);
+          if (!next.length) return showToast("Mindestens ein Wake-Word nötig");
+          saveWakeWords(next);
+        });
+        chip.append(label, del);
+        el.wakeChips.appendChild(chip);
+      }
+      updateBackupPreview();
+    }
+
+    function saveWakeWords(list, silent = false) {
+      if (!list.length) return log("Wake-Words: Bitte mindestens ein Triggerwort angeben.");
+      WAKE_WORDS = Array.from(new Set(list));
+      localStorage.setItem(WAKE_WORDS_KEY, JSON.stringify(WAKE_WORDS));
+      syncWakeUi();
+      if (!silent) {
+        log(`Wake-Words gespeichert: ${WAKE_WORDS.join(", ")}`);
+        showToast("Wake-Words gespeichert");
+      }
+    }
+
+    function clearRestartTimer() {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+    }
+
+    function clearFollowUp() {
+      followUpUntil = 0;
+      clearTimeout(followUpTimer);
+      followUpTimer = null;
+    }
+
+    function armFollowUpWindow(reason = "followup") {
+      if (!audioPrefs.followUp || mode !== "standby") return;
+      clearFollowUp();
+      followUpUntil = Date.now() + FOLLOW_UP_MS;
+      setUiMode("standby", "Follow-up (5s)", "followup");
+      playTone(reason);
+      followUpTimer = setTimeout(() => {
+        if (mode === "standby" && Date.now() >= followUpUntil) {
+          wakeArmed = false;
+          followUpUntil = 0;
+          setUiMode("standby", "Standby", "standby");
+        }
+      }, FOLLOW_UP_MS);
+    }
+
+    function stopRecognition() {
+      clearRestartTimer();
+      if (recognition) {
+        const active = recognition;
+        recognition = null;
+        active.onresult = null;
+        active.onerror = null;
+        active.onend = null;
+        try { active.abort(); } catch (_) {}
+      }
+    }
+
+    function stopSpeaking() {
+      clearTimeout(speakFallbackTimer);
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      isSpeaking = false;
+      lastSpokenAt = Date.now();
+      if (mode === "standby") {
+        clearRestartTimer();
+        restartTimer = setTimeout(() => {
+          if (mode === "standby" && !isSpeaking) startRecognitionSession();
+        }, 300);
+      }
+    }
+
+    function speak(text, opts = { openFollowUp: false }) {
+      lastReplyText = text;
+      contextState.lastReply = text;
+      if (!("speechSynthesis" in window)) return;
+
+      clearTimeout(speakFallbackTimer);
+      window.speechSynthesis.cancel();
+
+      const wasStandby = mode === "standby";
+      stopRecognition();
+
+      isSpeaking = true;
+      lastSpokenText = normalizeCompare(text);
+      if (mode === "idle") setUiMode("idle", "Spricht...", "speaking");
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "de-DE";
+      utter.rate = voiceSettings.rate;
+      utter.pitch = voiceSettings.pitch;
+
+      if (voiceSettings.voiceURI) {
+        const voices = window.speechSynthesis.getVoices() || [];
+        const chosen = voices.find(
+          (v) => v.voiceURI === voiceSettings.voiceURI || v.name === voiceSettings.voiceURI
+        );
+        if (chosen) utter.voice = chosen;
+      }
+
+      const finishSpeaking = () => {
+        clearTimeout(speakFallbackTimer);
+        isSpeaking = false;
+        lastSpokenAt = Date.now();
+        if (mode === "idle") setUiMode("idle", "Bereit", "");
+        if (wasStandby && mode === "standby") {
+          if (opts.openFollowUp && audioPrefs.followUp) armFollowUpWindow("followup");
+          clearRestartTimer();
+          restartTimer = setTimeout(() => {
+            if (mode === "standby" && !isSpeaking) startRecognitionSession();
+          }, 550);
+        }
+      };
+
+      utter.onend = finishSpeaking;
+      utter.onerror = finishSpeaking;
+      const estimatedMs = (text.length * 90) / Math.max(0.6, voiceSettings.rate);
+      speakFallbackTimer = setTimeout(finishSpeaking, Math.max(1500, estimatedMs));
+      window.speechSynthesis.speak(utter);
+    }
+
+    function setUiMode(nextMode, label, stateClass = "") {
+      mode = nextMode;
+      el.statusText.textContent = label;
+      el.visualizer.className = `visualizer ${stateClass}`.trim();
+      el.standbyBtn.classList.toggle("active", mode === "standby");
+      el.micBtn.textContent = mode === "mic" ? "Mikrofon stoppen" : "Mikrofon starten";
+    }
+
+    function formatStopwatch(ms) {
+      const totalTenths = Math.floor(ms / 100);
+      const tenths = totalTenths % 10;
+      const totalSec = Math.floor(totalTenths / 10);
+      const sec = totalSec % 60;
+      const min = Math.floor(totalSec / 60);
+      return `${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}.${tenths}`;
+    }
+
+    function updateClockLine() {
+      el.timerVal.textContent = timerSeconds > 0 ? `${timerSeconds}s` : "aus";
+      el.timerTile.classList.toggle("running", timerSeconds > 0);
+      el.swVal.textContent = formatStopwatch(swElapsedMs);
+      el.swTile.classList.toggle("running", swRunning);
+    }
+
+    function createRecognition() {
+      if (!SpeechRecognition) {
+        showError("SpeechRecognition wird in diesem Browser nicht unterstützt.");
+        return null;
+      }
+      const rec = new SpeechRecognition();
+      rec.lang = "de-DE";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.continuous = false;
+
+      rec.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
+        if (!transcript || isSpeaking || Date.now() - lastSpokenAt < 650) return;
+        const norm = normalizeCompare(transcript);
+        if (lastSpokenText && Date.now() - lastSpokenAt < 8000 && (norm === lastSpokenText || lastSpokenText.includes(norm))) {
+          return;
+        }
+        log(`Gehört (${mode}): ${transcript}`);
+        handleSpokenText(transcript);
+      };
+
+      rec.onerror = (event) => {
+        if (isSpeaking && (event.error === "aborted" || event.error === "audio-capture")) return;
+        log(`Spracherkennung Fehler: ${event.error}`);
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          showError("Mikrofon-Zugriff blockiert. Bitte Berechtigung prüfen.");
+          clearFollowUp();
+          setUiMode("idle", "Bereit", "error");
+          stopRecognition();
+        }
+      };
+
+      rec.onend = () => {
+        if (isSpeaking) return;
+        if (mode === "standby") {
+          if (Date.now() >= followUpUntil && wakeArmed) {
+            clearFollowUp();
+            wakeArmed = false;
+            setUiMode("standby", "Standby", "standby");
+          }
+          clearRestartTimer();
+          restartTimer = setTimeout(() => {
+            if (mode === "standby" && !isSpeaking) startRecognitionSession();
+          }, 350);
+        } else if (mode === "mic") {
+          setUiMode("idle", "Bereit", "");
+        }
+      };
+
+      return rec;
+    }
+
+    function startRecognitionSession() {
+      if (isSpeaking) return;
+      stopRecognition();
+      const rec = createRecognition();
+      if (!rec) return;
+      recognition = rec;
+      try { rec.start(); } catch (err) { log(`Startfehler: ${err.message}`); }
+    }
+
+    function handleSpokenText(transcript) {
+      const clean = normalizeWakeText(transcript);
+      const inFollowUp = mode === "standby" && Date.now() < followUpUntil;
+
+      if (mode === "standby" && !wakeArmed && !inFollowUp) {
+        const matchedWord = WAKE_WORDS.find((w) => clean.includes(w));
+        if (!matchedWord) return;
+        wakeArmed = true;
+        playTone("wake");
+        const afterWake = clean.slice(clean.indexOf(matchedWord) + matchedWord.length).trim();
+        if (afterWake.length > 1) {
+          runCommand(afterWake, { openFollowUp: true });
+          return;
+        }
+        setUiMode("standby", "Wake-Word aktiv", "listening");
+        speak(pickToneLine("wake", "Ja?"), { openFollowUp: true });
+        return;
+      }
+
+      runCommand(transcript, { openFollowUp: mode === "standby" });
+      if (mode !== "standby") setUiMode("idle", "Bereit", "");
+    }
+
+    function getCalendarWeek(date = new Date()) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    async function fetchWeatherBremerhaven(opts = { mode: "current", openFollowUp: false }) {
+      const url =
+        "https://api.open-meteo.com/v1/forecast?latitude=53.5488&longitude=8.5809" +
+        "&current=temperature_2m,wind_speed_10m,precipitation_probability" +
+        "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max" +
+        "&timezone=Europe%2FBerlin&forecast_days=2";
+
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      const curTemp = data.current?.temperature_2m;
+      const curWind = data.current?.wind_speed_10m;
+      const curRain = data.current?.precipitation_probability;
+      const dMax = data.daily?.temperature_2m_max || [];
+      const dMin = data.daily?.temperature_2m_min || [];
+      const dRain = data.daily?.precipitation_probability_max || [];
+      const dWind = data.daily?.wind_speed_10m_max || [];
+
+      const dayIdx = opts.mode === "tomorrow" ? 1 : 0;
+      const label = dayIdx === 1 ? "morgen" : "heute";
+      const tonePrefix = assistantTone !== "normal" ? `${pickToneLine("weather", "")} ` : "";
+
+      if (opts.mode === "rain") {
+        const rainText = dRain[dayIdx] !== undefined
+          ? `Regen-Check Bremerhaven (${label}): bis zu ${dRain[dayIdx]} % Regenwahrscheinlichkeit.`
+          : `Regen-Check Bremerhaven: aktuell ${curRain ?? 0} %.`;
+        log(rainText);
+        speak(`${tonePrefix}${rainText}`, { openFollowUp: opts.openFollowUp });
+        return;
+      }
+
+      if (opts.mode === "today" || opts.mode === "tomorrow") {
+        const forecastText =
+          `Vorhersage Bremerhaven (${label}): ${dMin[dayIdx]} bis ${dMax[dayIdx]} °C, ` +
+          `Regenrisiko ${dRain[dayIdx] ?? 0} %, Böen/Wind bis ${dWind[dayIdx] ?? curWind} km/h.`;
+        log(forecastText);
+        speak(`${tonePrefix}Für ${label} in Bremerhaven ${dMin[dayIdx]} bis ${dMax[dayIdx]} Grad.`, { openFollowUp: opts.openFollowUp });
+        return;
+      }
+
+      const msg = `Wetter Bremerhaven: ${curTemp} °C, Wind ${curWind} km/h` + (curRain !== undefined ? `, heute bis ${curRain} % Regenrisiko.` : ".");
+      log(msg);
+      speak(`${tonePrefix}Bremerhaven hat ${curTemp} Grad.`, { openFollowUp: opts.openFollowUp });
+    }
+
+    function saveNote(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      const notes = loadStorageArray(NOTES_KEY);
+      notes.unshift(`${nowTime()} – ${clean}`);
+      saveStorageArray(NOTES_KEY, notes);
+      renderStorageTab();
+      updateBackupPreview();
+      log(`Notiz gespeichert: ${clean}`);
+      showToast("Notiz gespeichert");
+    }
+
+    function addListItem(text, openFollowUp = false) {
+      const clean = text.trim();
+      if (!clean) return;
+      const list = loadStorageArray(LIST_KEY);
+      list.push(clean);
+      saveStorageArray(LIST_KEY, list);
+      renderStorageTab();
+      updateBackupPreview();
+      log(`Auf die Liste gesetzt: ${clean}`);
+      speak(`${clean} hinzugefügt.`, { openFollowUp });
+      showToast("Zur Liste hinzugefügt");
+    }
+
+    function deleteStorageItem(key, index) {
+      const arr = loadStorageArray(key);
+      if (index < 0 || index >= arr.length) return;
+      arr.splice(index, 1);
+      saveStorageArray(key, arr);
+      renderStorageTab();
+      updateBackupPreview();
+      showToast("Eintrag gelöscht");
+    }
+
+    function renderStorageTab() {
+      const notes = loadStorageArray(NOTES_KEY);
+      const list = loadStorageArray(LIST_KEY);
+      el.tabNotesBtn.textContent = `Notizen (${notes.length})`;
+      el.tabListBtn.textContent = `Liste (${list.length})`;
+      el.tabNotesBtn.classList.toggle("active", activeTab === "notes");
+      el.tabListBtn.classList.toggle("active", activeTab === "list");
+
+      const isNotes = activeTab === "notes";
+      const key = isNotes ? NOTES_KEY : LIST_KEY;
+      const items = isNotes ? notes : list;
+
+      el.storageInput.placeholder = isNotes ? "Neue Notiz..." : "Neuer Listenpunkt...";
+      el.storageList.innerHTML = "";
+
+      if (!items.length) {
+        const empty = document.createElement("li");
+        empty.className = "meta";
+        empty.textContent = isNotes ? "Keine Notizen gespeichert." : "Liste ist leer.";
+        el.storageList.appendChild(empty);
+        return;
+      }
+
+      items.forEach((entry, idx) => {
+        const row = document.createElement("li");
+        row.className = "item-row";
+        const span = document.createElement("span");
+        span.textContent = entry;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "small danger-soft";
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", () => deleteStorageItem(key, idx));
+        row.append(span, delBtn);
+        el.storageList.appendChild(row);
+      });
+    }
+
+    function convertUnit(lower) {
+      const m = lower.match(/^(-?\d+(?:[.,]\d+)?)\s*(cm|mm|m|km|g|kg|°c|c|°f|f)\s+(?:in|nach|zu)\s+(cm|mm|m|km|g|kg|°c|c|°f|f)$/);
+      if (!m) return null;
+      const val = Number(m[1].replace(",", "."));
+      const from = m[2].replace("°", "");
+      const to = m[3].replace("°", "");
+      if (!Number.isFinite(val) || from === to) return null;
+      if ((from === "c" || from === "f") && (to === "c" || to === "f")) {
+        const res = from === "c" ? (val * 9) / 5 + 32 : ((val - 32) * 5) / 9;
+        return `${val} °${from.toUpperCase()} sind ${Math.round(res * 100) / 100} °${to.toUpperCase()}.`;
+      }
+      const len = { mm: 0.001, cm: 0.01, m: 1, km: 1000 };
+      if (from in len && to in len) return `${val} ${from} sind ${Math.round(((val * len[from]) / len[to]) * 1e6) / 1e6} ${to}.`;
+      const wt = { g: 1, kg: 1000 };
+      if (from in wt && to in wt) return `${val} ${from} sind ${Math.round(((val * wt[from]) / wt[to]) * 1e6) / 1e6} ${to}.`;
+      return null;
+    }
+
+    function calcAreaOrVolume(lower) {
+      const areaMatch = lower.match(/^(?:fläche|flaeche)\s+(?:von\s+)?(.+)$/);
+      if (areaMatch) {
+        const nums = areaMatch[1].match(/\d+(?:[.,]\d+)?/g)?.map((n) => Number(n.replace(",", ".")));
+        if (nums && nums.length >= 2) {
+          const area = Math.round(nums[0] * nums[1] * 1e4) / 1e4;
+          contextState.lastResult = area;
+          return `Fläche: ${area} Quadratmeter.`;
+        }
+      }
+      const volMatch = lower.match(/^volumen\s+(?:von\s+)?(.+)$/);
+      if (volMatch) {
+        const nums = volMatch[1].match(/\d+(?:[.,]\d+)?/g)?.map((n) => Number(n.replace(",", ".")));
+        if (nums && nums.length >= 3) {
+          const vol = Math.round(nums[0] * nums[1] * nums[2] * 1e4) / 1e4;
+          contextState.lastResult = vol;
+          return `Volumen: ${vol} Kubikmeter.`;
+        }
+      }
+      return null;
+    }
+
+    function bigIntSqrt(n) {
+      if (n < 0n) return null;
+      if (n < 2n) return n;
+      let x = n;
+      let y = (x + 1n) >> 1n;
+      while (y < x) { x = y; y = (x + n / x) >> 1n; }
+      return x;
+    }
+
+    function bigIntNthRoot(n, k) {
+      if (k < 1n || n < 0n) return null;
+      if (n < 2n) return n;
+      if (k === 1n) return n;
+      const kMinus1 = k - 1n;
+      let x = 1n << BigInt(Math.max(1, Math.ceil(n.toString(2).length / Number(k))));
+      let prev = -1n;
+      for (let i = 0; i < 200; i++) {
+        const xPow = x ** kMinus1;
+        const next = (kMinus1 * x + n / xPow) / k;
+        if (next === x || next === prev) return next < x ? next : x;
+        prev = x;
+        x = next;
+      }
+      return x;
+    }
+
+    function parseBigIntLiteral(raw) {
+      const s = raw.trim().replace(/\s+/g, "");
+      if (/^[+-]?\d+$/.test(s)) return BigInt(s);
+      const sci = s.match(/^([+-]?\d+)(?:\.(\d+))?[eE]\+?(\d+)$/);
+      if (!sci) return null;
+      const sign = sci[1].startsWith("-") ? -1n : 1n;
+      const intPart = sci[1].replace(/^[+-]/, "");
+      const frac = sci[2] || "";
+      const exp = Number(sci[3]);
+      const shift = exp - frac.length;
+      if (shift < 0 || !Number.isSafeInteger(shift)) return null;
+      return sign * BigInt(intPart + frac) * (10n ** BigInt(shift));
+    }
+
+    function safeCalc(expr) {
+      const rawLower = expr.toLowerCase();
+      const bigRootMatch = rawLower.match(
+        /(?:(dritte|3\.?)\s*wurzel\s*(?:aus|von)?\s*|(?:quadrat)?wurzel\s*(?:aus|von)?\s*)([+-]?\d[\d\s.,eE+]*)/
+      );
+      if (bigRootMatch) {
+        const isCube = Boolean(bigRootMatch[1]);
+        const numStr = bigRootMatch[2].trim();
+        const bigVal = parseBigIntLiteral(numStr);
+        if (bigVal !== null && (bigVal > BigInt(Number.MAX_SAFE_INTEGER) || /e\s*\+?\s*\d{3,}/i.test(numStr))) {
+          const root = isCube ? bigIntNthRoot(bigVal, 3n) : bigIntSqrt(bigVal);
+          if (root === null) return { error: "Wurzel aus negativer Zahl nicht reell." };
+          return { value: root.toString(), exactBigInt: true };
+        }
+      }
+
+      let clean = rawLower
+        .replace(/was ist|wie viel ist|rechne|bitte/g, " ")
+        .replace(/(?:dritte|3\.?)\s*wurzel\s*(?:aus|von)?\s*\(([^)]+)\)/g, " ( ($1) ^ (1 / 3) ) ")
+        .replace(/(?:dritte|3\.?)\s*wurzel\s*(?:aus|von)?\s*(\d+(?:[.,]\d+)?(?:e[+-]?\d+)?)/g, " ( $1 ^ (1 / 3) ) ")
+        .replace(/(?:quadrat)?wurzel\s*(?:aus|von)?\s*\(([^)]+)\)/g, " sqrt($1) ")
+        .replace(/(?:quadrat)?wurzel\s*(?:aus|von)?\s*(\d+(?:[.,]\d+)?(?:e[+-]?\d+)?)/g, " sqrt($1) ")
+        .replace(/zum quadrat|im quadrat/g, " ^ 2 ")
+        .replace(/\bhoch\b/g, " ^ ")
+        .replace(/\bmal\b|\bx\b/g, "*")
+        .replace(/\bgeteilt durch\b|\bdurch\b/g, "/")
+        .replace(/\bplus\b/g, "+")
+        .replace(/\bminus\b/g, "-")
+        .replace(/,/g, ".")
+        .replace(/[^0-9a-z+\-*/^().\s]/g, " ")
+        .trim();
+
+      const tokens = clean.match(/(sqrt|\d+(?:\.\d+)?(?:e[+-]?\d+)?|[+\-*/^()])/g);
+      if (!tokens || !tokens.length) return null;
+
+      const output = [];
+      const ops = [];
+      const prec = { "+": 1, "-": 1, "*": 2, "/": 2, "^": 3, sqrt: 4 };
+      const rightAssoc = { "^": true, sqrt: true };
+
+      for (const t of tokens) {
+        if (/^\d/.test(t) && !/^sqrt$/.test(t)) output.push(Number(t));
+        else if (t === "sqrt" || t === "(") ops.push(t);
+        else if (t === ")") {
+          while (ops.length && ops[ops.length - 1] !== "(") output.push(ops.pop());
+          ops.pop();
+          if (ops[ops.length - 1] === "sqrt") output.push(ops.pop());
+        } else {
+          while (ops.length && ops[ops.length - 1] !== "(" && (prec[ops[ops.length - 1]] > prec[t] || (prec[ops[ops.length - 1]] === prec[t] && !rightAssoc[t]))) {
+            output.push(ops.pop());
+          }
+          ops.push(t);
+        }
+      }
+      while (ops.length) output.push(ops.pop());
+
+      const stack = [];
+      for (const item of output) {
+        if (typeof item === "number") stack.push(item);
+        else if (item === "sqrt") {
+          const a = stack.pop();
+          if (a === undefined || a < 0) return { error: "Wurzel aus negativer Zahl nicht reell." };
+          stack.push(Math.sqrt(a));
+        } else {
+          const b = stack.pop();
+          const a = stack.pop();
+          if (a === undefined || b === undefined) return null;
+          if (item === "+") stack.push(a + b);
+          if (item === "-") stack.push(a - b);
+          if (item === "*") stack.push(a * b);
+          if (item === "/") stack.push(b === 0 ? NaN : a / b);
+          if (item === "^") stack.push(a ** b);
+        }
+      }
+
+      const result = stack[0];
+      if (!Number.isFinite(result)) return null;
+      return { value: result, exactBigInt: false };
+    }
+
+    async function openTargetApp(key) {
+      const target = APP_TARGETS[key];
+      if (!target) return log(`App nicht hinterlegt: ${key}`);
+      const fallbackUrl = target.scheme || target.webFallback;
+      if (!fallbackUrl) return log(`Kein Browser-Fallback für ${key} vorhanden.`);
+      log(`Versuche App-Start (${key}): ${fallbackUrl}`);
+      speak(`Öffne ${key}.`);
+      window.location.href = fallbackUrl;
+    }
+
+    async function startPhoneCall(rawTarget) {
+      const cleanedTarget = rawTarget.trim();
+      const lowerTarget = cleanedTarget.toLowerCase();
+      const directNumber = cleanedTarget.replace(/[^\d+]/g, "");
+      const contactKey = Object.keys(CALL_CONTACTS).find((k) => lowerTarget.includes(k));
+      const number = directNumber.length >= 5 ? directNumber : (contactKey ? CALL_CONTACTS[contactKey] : "");
+      if (!number) return log(`Kein Kontakt oder keine Nummer erkannt für: "${cleanedTarget}"`);
+      log(`Öffne Dialer: tel:${number}`);
+      speak(`Wähle ${contactKey || number}.`);
+      window.location.href = `tel:${number}`;
+    }
+
+    function startTimer(sec = 10) {
+      clearInterval(timerInterval);
+      timerSeconds = sec;
+      updateClockLine();
+      const msg = `Timer gestartet: ${sec}s.`;
+      log(msg);
+      if (assistantTone !== "normal") speak(`${pickToneLine("timer", "")} ${msg}`);
+      timerInterval = setInterval(() => {
+        timerSeconds -= 1;
+        updateClockLine();
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval);
+          timerSeconds = 0;
+          updateClockLine();
+          log("Timer abgelaufen!");
+          speak("Timer abgelaufen.");
+        }
+      }, 1000);
+    }
+
+    function startStopwatch() {
+      if (swRunning) return;
+      swRunning = true;
+      swLastTick = performance.now();
+      updateClockLine();
+      log("Stoppuhr: Gestartet.");
+      swFrame = requestAnimationFrame(tickStopwatch);
+    }
+
+    function stopStopwatch() {
+      if (!swRunning) return;
+      swRunning = false;
+      cancelAnimationFrame(swFrame);
+      updateClockLine();
+      log(`Stoppuhr: Gestoppt bei ${formatStopwatch(swElapsedMs)}.`);
+    }
+
+    function recordLap() {
+      const lap = formatStopwatch(swElapsedMs);
+      swLaps.push(lap);
+      const msg = `Runde ${swLaps.length}: ${lap}`;
+      log(msg);
+      speak(msg);
+    }
+
+    function resetStopwatch() {
+      swRunning = false;
+      cancelAnimationFrame(swFrame);
+      swElapsedMs = 0;
+      swLaps = [];
+      updateClockLine();
+      log("Stoppuhr: Zurückgesetzt.");
+    }
+
+    async function runMacro(steps) {
+      for (const step of steps) {
+        if (step.trim()) await runCommand(step.trim(), { recordHistory: false, openFollowUp: false });
+      }
+    }
+
+    async function runCommand(rawText, opts = { recordHistory: true, openFollowUp: false, repeatPrefix: "" }) {
+      const text = rawText.trim();
+      if (!text) return;
+      const lower = text.toLowerCase();
+      log(`Du: ${text}`);
+      const openFollowUp = Boolean(opts.openFollowUp);
+
+      if (lower === "sei beleidigt" || lower === "beleidigt") {
+        setAssistantTone("sulky");
+        return speak("Na toll. Bin jetzt beleidigt.", { openFollowUp });
+      }
+      if (lower === "sei frech" || lower === "frech") {
+        setAssistantTone("sassy");
+        return speak("Endlich mal ein bisschen Würze.", { openFollowUp });
+      }
+      if (lower === "sei normal" || lower === "normal") {
+        setAssistantTone("normal");
+        return speak("Okay, wieder brav.", { openFollowUp });
+      }
+      if (lower === "sei still" || lower === "stopp" || lower === "ruhe") {
+        clearFollowUp();
+        wakeArmed = false;
+        stopSpeaking();
+        log(pickToneLine("stop", "Sprachausgabe gestoppt."));
+        return;
+      }
+      if (lower === "nochmal" || lower === "wiederholen") {
+        if (!contextState.lastCommand) return speak("Es gibt keinen vorherigen Befehl.", { openFollowUp });
+        const prefix = assistantTone !== "normal" ? `${pickToneLine("repeat", "")} ` : "";
+        return runCommand(contextState.lastCommand, { recordHistory: false, openFollowUp, repeatPrefix: prefix });
+      }
+      if (opts.recordHistory !== false) contextState.lastCommand = text;
+      if (opts.repeatPrefix) log(opts.repeatPrefix.trim());
+
+      const macroCreate = lower.match(/^makro\s+([a-z0-9äöüß_-]+)\s*=\s*(.+)$/);
+      if (macroCreate) {
+        MACROS[macroCreate[1]] = macroCreate[2].split(";").map((s) => s.trim()).filter(Boolean);
+        saveMacros();
+        updateBackupPreview();
+        log(`Makro "${macroCreate[1]}" gespeichert.`);
+        return speak(`Makro ${macroCreate[1]} gespeichert.`, { openFollowUp });
+      }
+      if (Object.prototype.hasOwnProperty.call(MACROS, lower)) {
+        log(`Starte Makro: ${lower}`);
+        return runMacro(MACROS[lower]);
+      }
+
+      const voiceCallMatch = lower.match(/^(?:ruf|rufe|anruf(?:en)?|call)\s+(.+?)(?:\s+an)?$/);
+      if (voiceCallMatch) {
+        clearFollowUp();
+        wakeArmed = false;
+        return startPhoneCall(voiceCallMatch[1]);
+      }
+
+      const openMatch = lower.match(/^(?:öffne|oeffne|starte)\s+(?:die\s+app\s+)?(.+)$/);
+      if (openMatch) {
+        const matchedKey = Object.keys(APP_TARGETS).find((k) => openMatch[1].trim().includes(k));
+        if (matchedKey) {
+          clearFollowUp();
+          wakeArmed = false;
+          return openTargetApp(matchedKey);
+        }
+      }
+
+      const unitRes = convertUnit(lower);
+      if (unitRes) {
+        log(unitRes);
+        return speak(unitRes, { openFollowUp });
+      }
+
+      const geoRes = calcAreaOrVolume(lower);
+      if (geoRes) {
+        log(geoRes);
+        return speak(geoRes, { openFollowUp });
+      }
+
+      if (lower.includes("regen") || lower.includes("regnet")) {
+        try { await fetchWeatherBremerhaven({ mode: lower.includes("morgen") ? "tomorrow" : "rain", openFollowUp }); }
+        catch (err) { log(`Wetter-Fehler: ${err.message}`); }
+        return;
+      }
+      if (lower.includes("wetter") || lower.includes("vorhersage")) {
+        try {
+          const wMode = lower.includes("morgen") ? "tomorrow" : lower.includes("heute") ? "today" : "current";
+          await fetchWeatherBremerhaven({ mode: wMode, openFollowUp });
+        } catch (err) { log(`Wetter-Fehler: ${err.message}`); }
+        return;
+      }
+      if (lower.includes("uhrzeit") || lower.includes("kw")) {
+        const msg = `Es ist ${nowTime()}, Kalenderwoche ${getCalendarWeek()}.`;
+        log(msg);
+        return speak(msg, { openFollowUp });
+      }
+      if (lower.includes("tage bis weihnachten")) {
+        const now = new Date();
+        let xmas = new Date(now.getFullYear(), 11, 24);
+        if (now > xmas) xmas = new Date(now.getFullYear() + 1, 11, 24);
+        const days = Math.ceil((xmas - now) / 86400000);
+        const msg = `Noch ${days} Tage bis Heiligabend.`;
+        log(msg);
+        return speak(msg, { openFollowUp });
+      }
+      if (lower.includes("timer") || lower.includes("erinnere mich")) {
+        const m = lower.match(/(\d+)\s*(min|minute|minuten)/);
+        const s = lower.match(/(\d+)\s*(s|sek|sekunde|sekunden)/);
+        const any = lower.match(/(\d+)/);
+        startTimer(m ? Number(m[1]) * 60 : s ? Number(s[1]) : any ? Number(any[1]) : 10);
+        if (openFollowUp) armFollowUpWindow("followup");
+        return;
+      }
+      if (lower.includes("stoppuhr start")) return startStopwatch();
+      if (lower.includes("stoppuhr stopp")) return stopStopwatch();
+      if (lower.includes("stoppuhr reset")) return resetStopwatch();
+      if (lower.includes("runde")) return recordLap();
+
+      if (lower.includes("wuerfel") || lower.includes("würfel")) {
+        const roll = Math.floor(Math.random() * 6) + 1;
+        log(`Würfel: ${roll}`);
+        return speak(`Eine ${roll}.`, { openFollowUp });
+      }
+      if (lower.includes("muenze") || lower.includes("münze")) {
+        const side = Math.random() < 0.5 ? "Kopf" : "Zahl";
+        log(`Münze: ${side}`);
+        return speak(side, { openFollowUp });
+      }
+      const rangeMatch = lower.match(/zufallszahl\s+(?:zwischen\s+)?(\d+)\s+(?:und|bis)\s+(\d+)/);
+      if (rangeMatch) {
+        const min = Math.min(Number(rangeMatch[1]), Number(rangeMatch[2]));
+        const max = Math.max(Number(rangeMatch[1]), Number(rangeMatch[2]));
+        const num = Math.floor(Math.random() * (max - min + 1)) + min;
+        log(`Zufallszahl: ${num}`);
+        return speak(`${num}.`, { openFollowUp });
+      }
+
+      if (lower.startsWith("rechne ") || lower.startsWith("was ist ") || /\b(mal|durch|plus|minus|hoch|quadrat|wurzel)\b/.test(lower)) {
+        const calcRes = safeCalc(text);
+        if (calcRes?.error) {
+          log(calcRes.error);
+          return speak(calcRes.error, { openFollowUp });
+        }
+        if (calcRes?.value !== undefined) {
+          const displayVal = calcRes.exactBigInt ? calcRes.value : String(Number(calcRes.value.toPrecision(12)));
+          contextState.lastResult = displayVal;
+          const msg = `Ergebnis: ${displayVal}`;
+          log(msg);
+          return speak(msg, { openFollowUp });
+        }
+      }
+
+      if (lower.startsWith("notiz ")) return saveNote(text.slice(6));
+      if (lower.startsWith("auf die liste ")) return addListItem(text.slice(14), openFollowUp);
+
+      if (lower.includes("kopiere letzte antwort")) {
+        if (!lastReplyText) return log("Keine letzte Antwort vorhanden.");
+        try {
+          await navigator.clipboard.writeText(lastReplyText);
+          log(`Kopiert: "${lastReplyText}"`);
+          showToast("Antwort kopiert");
+        } catch (_) {
+          log("Zwischenablage nicht verfügbar.");
+        }
+        return;
+      }
+
+      if (lower.startsWith("whatsapp ")) {
+        const rest = text.slice(9).trim();
+        const phoneMatch = rest.match(/^(?:an\s+)?(\+?\d[\d\s/-]{5,})\s+(?:text\s+)?(.+)$/i);
+        const url = phoneMatch
+          ? `https://wa.me/${phoneMatch[1].replace(/\D/g, "")}?text=${encodeURIComponent(phoneMatch[2].replace(/^text\s+/i, "").trim())}`
+          : `https://wa.me/?text=${encodeURIComponent(rest.replace(/^text\s+/i, "").trim())}`;
+        log(`Öffne WhatsApp-Entwurf: ${url}`);
+        window.open(url, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      if (lower.startsWith("karte ") || lower.startsWith("zeige karte ")) {
+        const place = text.replace(/^(?:zeige\s+)?karte\s+/i, "").trim();
+        window.open(`https://www.openstreetmap.org/search?query=${encodeURIComponent(place)}`, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      const unknownLine = pickToneLine("unknown", `Unbekannter Befehl: "${text}".`);
+      log(unknownLine);
+      if (assistantTone !== "normal") speak(unknownLine, { openFollowUp });
+      else if (openFollowUp) armFollowUpWindow("followup");
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        tone: assistantTone,
+        voiceSettings,
+        audioPrefs,
+        wakeWords: WAKE_WORDS,
+        macros: MACROS,
+        notes: loadStorageArray(NOTES_KEY),
+        list: loadStorageArray(LIST_KEY)
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sprachassistent-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      updateBackupPreview("Exportiert");
+      showToast("Backup exportiert");
+    }
+
+    async function importBackupJson(file) {
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || typeof data !== "object") throw new Error("Ungültiges JSON");
+        if (Array.isArray(data.notes)) saveStorageArray(NOTES_KEY, data.notes);
+        if (Array.isArray(data.list)) saveStorageArray(LIST_KEY, data.list);
+        if (Array.isArray(data.wakeWords) && data.wakeWords.length) saveWakeWords(parseWakeWordsInput(data.wakeWords.join(",")), true);
+        if (data.macros && typeof data.macros === "object") {
+          MACROS = { ...DEFAULT_MACROS, ...data.macros };
+          saveMacros();
+        }
+        if (data.voiceSettings && typeof data.voiceSettings === "object") {
+          voiceSettings = { ...DEFAULT_VOICE_SETTINGS, ...data.voiceSettings };
+          saveVoiceSettings();
+          syncVoiceControls();
+        }
+        if (data.audioPrefs && typeof data.audioPrefs === "object") {
+          audioPrefs = { ...DEFAULT_AUDIO_PREFS, ...data.audioPrefs };
+          saveAudioPrefs();
+        }
+        if (["normal", "sassy", "sulky"].includes(data.tone)) setAssistantTone(data.tone, true);
+        syncWakeUi();
+        renderStorageTab();
+        updateBackupPreview(`Importiert (${file.name})`);
+        log(`System: JSON-Backup "${file.name}" importiert.`);
+        showToast("Backup importiert");
+      } catch (err) {
+        log(`Import-Fehler: ${err.message}`);
+        showToast("Import fehlgeschlagen");
+      }
+    }
+
+    el.openSettingsBtn.addEventListener("click", () => openDrawer(true));
+    el.closeSettingsBtn.addEventListener("click", () => openDrawer(false));
+    el.drawerBackdrop.addEventListener("click", () => openDrawer(false));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") openDrawer(false);
+    });
+
+    el.exportJsonBtn.addEventListener("click", exportBackupJson);
+    el.importJsonBtn.addEventListener("click", () => el.importJsonInput.click());
+    el.importJsonInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (file) importBackupJson(file);
+      e.target.value = "";
+    });
+
+    el.wakeToneToggle.addEventListener("change", () => {
+      audioPrefs.wakeTone = el.wakeToneToggle.checked;
+      saveAudioPrefs();
+    });
+    el.followUpToggle.addEventListener("change", () => {
+      audioPrefs.followUp = el.followUpToggle.checked;
+      if (!audioPrefs.followUp) clearFollowUp();
+      saveAudioPrefs();
+    });
+    el.voiceSelect.addEventListener("change", () => {
+      voiceSettings.voiceURI = el.voiceSelect.value;
+      saveVoiceSettings();
+    });
+    el.toneSelect.addEventListener("change", () => setAssistantTone(el.toneSelect.value));
+    el.rateRange.addEventListener("input", () => {
+      voiceSettings.rate = Number(el.rateRange.value);
+      el.rateValue.textContent = voiceSettings.rate.toFixed(2);
+      saveVoiceSettings();
+    });
+    el.pitchRange.addEventListener("input", () => {
+      voiceSettings.pitch = Number(el.pitchRange.value);
+      el.pitchValue.textContent = voiceSettings.pitch.toFixed(2);
+      saveVoiceSettings();
+    });
+    el.previewVoiceBtn.addEventListener("click", () => speak(`Tempo ${voiceSettings.rate.toFixed(2)}, Tonhöhe ${voiceSettings.pitch.toFixed(2)}.`));
+    el.resetVoiceBtn.addEventListener("click", () => {
+      voiceSettings = { ...DEFAULT_VOICE_SETTINGS };
+      saveVoiceSettings();
+      setAssistantTone("normal", true);
+      syncVoiceControls();
+      showToast("Standard-Klang aktiv");
+    });
+
+    el.saveWakeBtn.addEventListener("click", () => saveWakeWords(parseWakeWordsInput(el.wakeInput.value)));
+    el.resetWakeBtn.addEventListener("click", () => saveWakeWords(DEFAULT_WAKE_WORDS));
+
+    el.micBtn.addEventListener("click", () => {
+      if (mode === "mic") {
+        stopRecognition();
+        setUiMode("idle", "Bereit", "");
+        return log("Mikrofon gestoppt.");
+      }
+      clearFollowUp();
+      wakeArmed = false;
+      setUiMode("mic", "Höre zu...", "listening");
+      log("Mikrofon gestartet.");
+      startRecognitionSession();
+    });
+
+    el.standbyBtn.addEventListener("click", () => {
+      if (mode === "standby") {
+        clearFollowUp();
+        stopRecognition();
+        wakeArmed = false;
+        setUiMode("idle", "Bereit", "");
+        return log("Standby beendet.");
+      }
+      clearFollowUp();
+      wakeArmed = false;
+      setUiMode("standby", "Standby", "standby");
+      log(`Standby aktiv. Wake-Words: ${WAKE_WORDS.join(", ")}`);
+      playTone("wake");
+      speak("Standby aktiv.");
+    });
+
+    el.ttsBtn.addEventListener("click", () => speak("Sprachausgabe funktioniert."));
+    el.stopSpeakBtn.addEventListener("click", () => {
+      clearFollowUp();
+      wakeArmed = false;
+      stopSpeaking();
+      log("Sprachausgabe gestoppt.");
+    });
+    el.clearLogBtn.addEventListener("click", () => { el.logBox.textContent = ""; });
+    el.autoScrollBtn.addEventListener("click", () => {
+      autoScroll = !autoScroll;
+      el.autoScrollBtn.classList.toggle("active", autoScroll);
+    });
+
+    el.cmdForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = el.cmdInput.value.trim();
+      if (!val) return;
+      el.cmdInput.value = "";
+      runCommand(val);
+    });
+
+    document.querySelectorAll("[data-cmd]").forEach((btn) => {
+      btn.addEventListener("click", () => runCommand(btn.dataset.cmd));
+    });
+
+    el.saveNoteBtn.addEventListener("click", () => {
+      const val = el.cmdInput.value.trim() || "Schnelle Notiz";
+      el.cmdInput.value = "";
+      saveNote(val);
+    });
+
+    el.tabNotesBtn.addEventListener("click", () => { activeTab = "notes"; renderStorageTab(); });
+    el.tabListBtn.addEventListener("click", () => { activeTab = "list"; renderStorageTab(); });
+
+    el.addStorageBtn.addEventListener("click", () => {
+      const val = el.storageInput.value.trim();
+      if (!val) return;
+      el.storageInput.value = "";
+      if (activeTab === "notes") saveNote(val);
+      else addListItem(val);
+    });
+
+    el.storageInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        el.addStorageBtn.click();
+      }
+    });
+
+    function tickStopwatch() {
+      if (!swRunning) return;
+      const now = performance.now();
+      swElapsedMs += now - swLastTick;
+      swLastTick = now;
+      updateClockLine();
+      swFrame = requestAnimationFrame(tickStopwatch);
+    }
+
+    el.swStartBtn.addEventListener("click", startStopwatch);
+    el.swStopBtn.addEventListener("click", stopStopwatch);
+    el.swLapBtn.addEventListener("click", recordLap);
+    el.swResetBtn.addEventListener("click", resetStopwatch);
+
+    window.addEventListener("error", (e) => showError(`JS-Fehler: ${e.message}`));
+
+    if ("speechSynthesis" in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+      window.speechSynthesis.addEventListener("voiceschanged", populateVoices);
+      setTimeout(populateVoices, 500);
     }
 
     syncWakeUi();
