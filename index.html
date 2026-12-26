@@ -6,43 +6,51 @@
   <title>Sprachassistent V1</title>
   <style>
     :root {
-      --bg: #0b1021;
-      --card: #131b36;
-      --card-2: #1a2447;
-      --text: #eef2ff;
-      --muted: #9aa7d1;
-      --accent: #6c5ce7;
+      --bg: #070b17;
+      --surface: #0e152b;
+      --surface-2: #152040;
+      --surface-3: #1d2c57;
+      --text: #eef3ff;
+      --muted: #98a8d8;
+      --accent: #7c5cff;
+      --accent-2: #22d3ee;
       --ok: #16a34a;
-      --warn: #92400e;
-      --danger: #dc2626;
-      --border: rgba(255, 255, 255, 0.11);
+      --warn: #b45309;
+      --danger: #ef4444;
+      --border: rgba(148, 163, 255, 0.16);
+      --glow: 0 0 24px rgba(124, 92, 255, 0.25);
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: 14px;
+      padding: 16px;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 15% 0%, rgba(124, 92, 255, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 10%, rgba(34, 211, 238, 0.12), transparent 38%),
+        var(--bg);
       color: var(--text);
       line-height: 1.45;
+      min-height: 100vh;
     }
 
     .wrap {
-      max-width: 580px;
+      max-width: 640px;
       margin: 0 auto;
       display: grid;
-      gap: 12px;
+      gap: 14px;
     }
 
     .card {
-      background: var(--card);
+      background: linear-gradient(180deg, rgba(21, 32, 64, 0.9), rgba(14, 21, 43, 0.96));
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
+      border-radius: 20px;
+      padding: 16px;
       display: grid;
-      gap: 11px;
+      gap: 12px;
+      box-shadow: var(--glow);
     }
 
     .header {
@@ -50,39 +58,104 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
-    h1, h2 {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse-ring {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 12px var(--ok);
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pulse-ring.standby {
+      background: #f59e0b;
+      box-shadow: 0 0 14px #f59e0b;
+    }
+
+    .pulse-ring.listening {
+      background: var(--accent-2);
+      box-shadow: 0 0 16px var(--accent-2);
+      transform: scale(1.18);
+    }
+
+    .pulse-ring.followup {
+      background: #c084fc;
+      box-shadow: 0 0 16px #c084fc;
+      transform: scale(1.12);
+    }
+
+    .pulse-ring.speaking {
+      background: var(--accent);
+      box-shadow: 0 0 18px var(--accent);
+      transform: scale(1.22);
+    }
+
+    .pulse-ring.error {
+      background: var(--danger);
+      box-shadow: 0 0 16px var(--danger);
+    }
+
+    h1, h2, h3 {
       margin: 0;
       font-size: 1.2rem;
+      letter-spacing: -0.01em;
     }
 
     h2 { font-size: 1.02rem; }
+    h3 { font-size: 0.94rem; color: var(--accent-2); }
 
-    .status-pill {
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 0.88rem;
+      gap: 6px;
+      font-size: 0.84rem;
       color: var(--muted);
-      white-space: nowrap;
-      background: #0d1329;
+      background: rgba(7, 11, 23, 0.72);
       border: 1px solid var(--border);
-      padding: 5px 10px;
+      padding: 6px 11px;
       border-radius: 999px;
+      white-space: nowrap;
     }
 
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--ok);
+    .tone-badge {
+      color: #e9d5ff;
+      border-color: rgba(192, 132, 252, 0.35);
+      background: rgba(124, 92, 255, 0.18);
+      font-weight: 600;
     }
 
-    .dot.standby { background: #f59e0b; }
-    .dot.listening { background: #38bdf8; }
-    .dot.followup { background: #a855f7; }
-    .dot.error { background: var(--danger); }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      min-height: 40px;
+      padding: 0;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
 
     .row {
       display: flex;
@@ -91,34 +164,30 @@
       align-items: center;
     }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
     button {
       border: 1px solid var(--border);
-      background: var(--card-2);
+      background: var(--surface-2);
       color: var(--text);
-      border-radius: 11px;
-      padding: 10px 13px;
+      border-radius: 12px;
+      padding: 10px 14px;
       font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
       min-height: 42px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
+    button:hover { border-color: rgba(34, 211, 238, 0.45); }
     button:active { transform: scale(0.98); }
 
     button.primary {
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--accent), #5b45e0);
       border-color: transparent;
     }
 
     button.active {
-      outline: 2px solid #f59e0b;
-      background: #2b2654;
+      outline: 2px solid var(--accent-2);
+      background: #233363;
     }
 
     button.green {
@@ -132,16 +201,16 @@
     }
 
     button.danger-soft {
-      background: rgba(220, 38, 38, 0.2);
+      background: rgba(239, 68, 68, 0.18);
       border-color: rgba(248, 113, 113, 0.4);
       color: #fecaca;
     }
 
     button.small {
       min-height: 34px;
-      padding: 6px 10px;
+      padding: 6px 11px;
       font-size: 0.84rem;
-      border-radius: 9px;
+      border-radius: 10px;
     }
 
     .input-row {
@@ -153,9 +222,9 @@
     input, select {
       width: 100%;
       min-height: 42px;
-      border-radius: 11px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: #0d1329;
+      background: rgba(7, 11, 23, 0.82);
       color: var(--text);
       padding: 10px 12px;
       font-size: 0.94rem;
@@ -164,50 +233,12 @@
     input[type="range"] {
       padding: 0;
       min-height: 28px;
-      accent-color: var(--accent);
+      accent-color: var(--accent-2);
     }
 
     .meta {
       color: var(--muted);
-      font-size: 0.88rem;
-    }
-
-    .panel {
-      display: none;
-      background: #0d1329;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      gap: 9px;
-    }
-
-    .panel.open { display: grid; }
-
-    .slider-row {
-      display: grid;
-      gap: 4px;
-    }
-
-    .slider-head {
-      display: flex;
-      justify-content: space-between;
       font-size: 0.86rem;
-      color: var(--muted);
-    }
-
-    .toggle-check {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.88rem;
-      color: var(--text);
-    }
-
-    .toggle-check input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      min-height: 18px;
-      accent-color: var(--accent);
     }
 
     .chips {
@@ -220,11 +251,11 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: var(--card-2);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 4px 10px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
     }
 
     .chip button {
@@ -236,12 +267,12 @@
     }
 
     .log {
-      background: #090d1c;
+      background: #060913;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px;
-      min-height: 140px;
-      max-height: 250px;
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 155px;
+      max-height: 270px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.85rem;
@@ -255,7 +286,7 @@
     }
 
     .tab-btn.active {
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--accent), #5b45e0);
       border-color: transparent;
       outline: none;
     }
@@ -273,21 +304,98 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: #0d1329;
+      background: rgba(7, 11, 23, 0.72);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
+      border-radius: 12px;
+      padding: 9px 12px;
       font-size: 0.9rem;
     }
 
     .error-banner {
       display: none;
-      background: rgba(220, 38, 38, 0.18);
+      background: rgba(239, 68, 68, 0.16);
       border: 1px solid rgba(248, 113, 113, 0.5);
       color: #fecaca;
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 14px;
+      padding: 10px 14px;
       font-size: 0.9rem;
+    }
+
+    /* Zahnrad-Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 15, 0.72);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 60;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(430px, 100vw);
+      height: 100vh;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 18px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 14px;
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      z-index: 70;
+      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-body {
+      overflow-y: auto;
+      display: grid;
+      gap: 14px;
+      padding-right: 2px;
+    }
+
+    .settings-box {
+      background: rgba(7, 11, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .slider-row { display: grid; gap: 4px; }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .toggle-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .toggle-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      min-height: 18px;
+      accent-color: var(--accent-2);
     }
 
     .toast {
@@ -295,16 +403,16 @@
       left: 50%;
       bottom: 18px;
       transform: translateX(-50%) translateY(20px);
-      background: #1f2b56;
+      background: #1d2c57;
       color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(34, 211, 238, 0.45);
       border-radius: 999px;
       padding: 8px 14px;
       font-size: 0.86rem;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 50;
+      z-index: 90;
     }
 
     .toast.show {
@@ -319,10 +427,15 @@
 
     <section class="card">
       <div class="header">
-        <h1>Sprachassistent V1</h1>
-        <div class="status-pill">
-          <span id="statusDot" class="dot"></span>
-          <span id="statusText">Bereit</span>
+        <div class="brand">
+          <span id="statusDot" class="pulse-ring"></span>
+          <h1>Sprachassistent V1</h1>
+        </div>
+
+        <div class="header-actions">
+          <span id="toneBadge" class="pill tone-badge">Ton: Normal</span>
+          <span id="statusText" class="pill">Bereit</span>
+          <button id="openSettingsBtn" class="icon-btn" type="button" title="Einstellungen" aria-label="Einstellungen öffnen">⚙</button>
         </div>
       </div>
 
@@ -332,85 +445,28 @@
       </div>
 
       <div class="row">
-        <button id="toggleWakeBtn" class="small" type="button">Wake-Words</button>
-        <button id="toggleVoiceBtn" class="small" type="button">Stimme</button>
+        <button class="small" type="button" data-cmd="Wetter Bremerhaven">Wetter</button>
+        <button class="small" type="button" data-cmd="Wetter morgen">Morgen</button>
+        <button class="small" type="button" data-cmd="Regnet es heute">Regen-Check</button>
+        <button class="small" type="button" data-cmd="rechne wurzel aus 1e40">BigInt-Wurzel</button>
         <button id="ttsBtn" class="small" type="button">TTS Test</button>
         <button id="stopSpeakBtn" class="small danger-soft" type="button">Stopp</button>
-        <button id="clearLogBtn" class="small" type="button">Log leeren</button>
-      </div>
-
-      <div id="wakePanel" class="panel">
-        <div class="meta">Eigene Wake-Words (durch Komma getrennt):</div>
-        <div class="input-row">
-          <input id="wakeInput" type="text" placeholder="z. B. hey jochen, jarvis" autocomplete="off" />
-          <button id="saveWakeBtn" class="primary" type="button">Speichern</button>
-        </div>
-        <div id="wakeChips" class="chips"></div>
-        <div class="row">
-          <button id="resetWakeBtn" class="small" type="button">Standard wiederherstellen</button>
-          <span id="activeWakeHint" class="meta"></span>
-        </div>
-        <label class="toggle-check">
-          <input id="wakeToneToggle" type="checkbox" checked />
-          <span>Kurzer Ton beim Wake-Word</span>
-        </label>
-        <label class="toggle-check">
-          <input id="followUpToggle" type="checkbox" checked />
-          <span>Follow-up-Fenster nach Antworten (5s)</span>
-        </label>
-      </div>
-
-      <div id="voicePanel" class="panel">
-        <div class="meta">Lokale TTS-Stimme, Tonfall &amp; Klang (in localStorage):</div>
-        <select id="voiceSelect" aria-label="Stimme auswählen"></select>
-        <select id="toneSelect" aria-label="Tonfall auswählen">
-          <option value="normal">Tonfall: Normal</option>
-          <option value="sassy">Tonfall: Frech</option>
-          <option value="sulky">Tonfall: Beleidigt</option>
-        </select>
-
-        <div class="slider-row">
-          <div class="slider-head">
-            <span>Sprechtempo (Rate)</span>
-            <span id="rateValue">1.00</span>
-          </div>
-          <input id="rateRange" type="range" min="0.6" max="1.6" step="0.05" value="1.0" />
-        </div>
-
-        <div class="slider-row">
-          <div class="slider-head">
-            <span>Tonhöhe (Pitch)</span>
-            <span id="pitchValue">1.00</span>
-          </div>
-          <input id="pitchRange" type="range" min="0.6" max="1.5" step="0.05" value="1.0" />
-        </div>
-
-        <div class="row">
-          <button id="previewVoiceBtn" class="small primary" type="button">Stimme testen</button>
-          <button id="resetVoiceBtn" class="small" type="button">Standard-Klang</button>
-        </div>
+        <button id="saveNoteBtn" class="small" type="button">+ Notiz</button>
       </div>
 
       <form id="cmdForm" class="input-row">
         <input id="cmdInput" type="text" placeholder="Befehl, sei beleidigt, wurzel aus 1e40, wetter morgen..." autocomplete="off" />
         <button class="primary" type="submit">Senden</button>
       </form>
-
-      <div class="row">
-        <button class="small" type="button" data-cmd="Wetter Bremerhaven">Wetter</button>
-        <button class="small" type="button" data-cmd="Wetter morgen">Morgen</button>
-        <button class="small" type="button" data-cmd="Regnet es heute">Regen-Check</button>
-        <button class="small" type="button" data-cmd="rechne wurzel aus 1e40">BigInt-Wurzel</button>
-        <button class="small" type="button" data-cmd="sei beleidigt">Beleidigt</button>
-        <button class="small" type="button" data-cmd="sei normal">Normal</button>
-        <button id="saveNoteBtn" class="small" type="button">+ Notiz</button>
-      </div>
     </section>
 
     <section class="card">
       <div class="header">
         <h2>Ausgabe &amp; Live-Log</h2>
-        <button id="autoScrollBtn" class="small active" type="button">Auto-Scroll</button>
+        <div class="header-actions">
+          <button id="autoScrollBtn" class="small active" type="button">Auto-Scroll</button>
+          <button id="clearLogBtn" class="small" type="button">Log leeren</button>
+        </div>
       </div>
       <div id="clockLine" class="meta">Timer: aus | Stoppuhr: 00:00.0</div>
       <div id="logBox" class="log"></div>
@@ -435,6 +491,78 @@
     </section>
   </main>
 
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="settingsDrawer" class="drawer" aria-label="Einstellungen">
+    <div class="header">
+      <h2>Einstellungen</h2>
+      <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Einstellungen schließen">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="settings-box">
+        <h3>Tonfall &amp; Stimme</h3>
+        <select id="toneSelect" aria-label="Tonfall auswählen">
+          <option value="normal">Tonfall: Normal</option>
+          <option value="sassy">Tonfall: Frech</option>
+          <option value="sulky">Tonfall: Beleidigt</option>
+        </select>
+        <select id="voiceSelect" aria-label="Stimme auswählen"></select>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Sprechtempo (Rate)</span>
+            <span id="rateValue">1.00</span>
+          </div>
+          <input id="rateRange" type="range" min="0.6" max="1.6" step="0.05" value="1.0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Tonhöhe (Pitch)</span>
+            <span id="pitchValue">1.00</span>
+          </div>
+          <input id="pitchRange" type="range" min="0.6" max="1.5" step="0.05" value="1.0" />
+        </div>
+
+        <div class="row">
+          <button id="previewVoiceBtn" class="small primary" type="button">Stimme testen</button>
+          <button id="resetVoiceBtn" class="small" type="button">Standard-Klang</button>
+        </div>
+      </div>
+
+      <div class="settings-box">
+        <h3>Wake-Word &amp; Audio</h3>
+        <div class="input-row">
+          <input id="wakeInput" type="text" placeholder="z. B. hey jochen, jarvis" autocomplete="off" />
+          <button id="saveWakeBtn" class="primary small" type="button">Speichern</button>
+        </div>
+        <div id="wakeChips" class="chips"></div>
+        <div class="row">
+          <button id="resetWakeBtn" class="small" type="button">Standard</button>
+          <span id="activeWakeHint" class="meta"></span>
+        </div>
+        <label class="toggle-check">
+          <input id="wakeToneToggle" type="checkbox" checked />
+          <span>Kurzer Ton beim Wake-Word</span>
+        </label>
+        <label class="toggle-check">
+          <input id="followUpToggle" type="checkbox" checked />
+          <span>Follow-up-Fenster nach Antworten (5s)</span>
+        </label>
+      </div>
+
+      <div class="settings-box">
+        <h3>Backup (JSON Export / Import)</h3>
+        <div class="meta">Sichert Notizen, Liste, Wake-Words, Makros &amp; Tonfall.</div>
+        <div class="row">
+          <button id="exportJsonBtn" class="small primary" type="button">JSON exportieren</button>
+          <button id="importJsonBtn" class="small" type="button">JSON importieren</button>
+          <input id="importJsonInput" type="file" accept="application/json" hidden />
+        </div>
+      </div>
+    </div>
+  </aside>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -449,17 +577,8 @@
 
     const FOLLOW_UP_MS = 5000;
 
-    const DEFAULT_VOICE_SETTINGS = {
-      voiceURI: "",
-      rate: 1.0,
-      pitch: 1.0
-    };
-
-    const DEFAULT_AUDIO_PREFS = {
-      wakeTone: true,
-      followUp: true
-    };
-
+    const DEFAULT_VOICE_SETTINGS = { voiceURI: "", rate: 1.0, pitch: 1.0 };
+    const DEFAULT_AUDIO_PREFS = { wakeTone: true, followUp: true };
     const DEFAULT_MACROS = {
       feierabend: ["wetter", "standby aus"],
       training: ["stoppuhr reset", "stoppuhr start"]
@@ -514,14 +633,9 @@
       anthony: "+491720000000"
     };
 
-    const contextState = {
-      lastResult: null,
-      lastReply: "",
-      lastWeather: "",
-      lastCommand: ""
-    };
-
+    const contextState = { lastResult: null, lastReply: "", lastWeather: "", lastCommand: "" };
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
     let audioCtx = null;
     let recognition = null;
     let mode = "idle";
@@ -552,12 +666,13 @@
       errorBanner: document.getElementById("errorBanner"),
       statusDot: document.getElementById("statusDot"),
       statusText: document.getElementById("statusText"),
+      toneBadge: document.getElementById("toneBadge"),
+      openSettingsBtn: document.getElementById("openSettingsBtn"),
+      closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+      drawerBackdrop: document.getElementById("drawerBackdrop"),
+      settingsDrawer: document.getElementById("settingsDrawer"),
       micBtn: document.getElementById("micBtn"),
       standbyBtn: document.getElementById("standbyBtn"),
-      toggleWakeBtn: document.getElementById("toggleWakeBtn"),
-      toggleVoiceBtn: document.getElementById("toggleVoiceBtn"),
-      wakePanel: document.getElementById("wakePanel"),
-      voicePanel: document.getElementById("voicePanel"),
       wakeInput: document.getElementById("wakeInput"),
       wakeChips: document.getElementById("wakeChips"),
       saveWakeBtn: document.getElementById("saveWakeBtn"),
@@ -573,6 +688,9 @@
       pitchValue: document.getElementById("pitchValue"),
       previewVoiceBtn: document.getElementById("previewVoiceBtn"),
       resetVoiceBtn: document.getElementById("resetVoiceBtn"),
+      exportJsonBtn: document.getElementById("exportJsonBtn"),
+      importJsonBtn: document.getElementById("importJsonBtn"),
+      importJsonInput: document.getElementById("importJsonInput"),
       ttsBtn: document.getElementById("ttsBtn"),
       stopSpeakBtn: document.getElementById("stopSpeakBtn"),
       clearLogBtn: document.getElementById("clearLogBtn"),
@@ -597,11 +715,17 @@
     const savedTone = localStorage.getItem(TONE_KEY);
     let assistantTone = ["normal", "sassy", "sulky"].includes(savedTone) ? savedTone : "normal";
 
+    function updateToneBadge() {
+      const label = assistantTone === "sulky" ? "Beleidigt" : assistantTone === "sassy" ? "Frech" : "Normal";
+      el.toneBadge.textContent = `Ton: ${label}`;
+    }
+
     function setAssistantTone(nextTone, silent = false) {
       if (!["normal", "sassy", "sulky"].includes(nextTone)) return;
       assistantTone = nextTone;
       localStorage.setItem(TONE_KEY, assistantTone);
       el.toneSelect.value = assistantTone;
+      updateToneBadge();
       if (!silent) {
         const label = assistantTone === "sulky" ? "Beleidigt" : assistantTone === "sassy" ? "Frech" : "Normal";
         log(`Tonfall: ${label}`);
@@ -618,14 +742,17 @@
       return assistantTone === "sulky" ? line : `${line} ${fallbackText}`;
     }
 
+    function openDrawer(open) {
+      el.settingsDrawer.classList.toggle("open", open);
+      el.drawerBackdrop.classList.toggle("open", open);
+      if (open) populateVoices();
+    }
+
     function loadAudioPrefs() {
       try {
         const raw = JSON.parse(localStorage.getItem(AUDIO_PREFS_KEY) || "null");
         if (!raw || typeof raw !== "object") return { ...DEFAULT_AUDIO_PREFS };
-        return {
-          wakeTone: raw.wakeTone !== false,
-          followUp: raw.followUp !== false
-        };
+        return { wakeTone: raw.wakeTone !== false, followUp: raw.followUp !== false };
       } catch (_) {
         return { ...DEFAULT_AUDIO_PREFS };
       }
@@ -644,11 +771,9 @@
       try {
         if (!audioCtx) audioCtx = new AudioContextCtor();
         if (audioCtx.state === "suspended") audioCtx.resume();
-
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-
         if (kind === "followup") {
           osc.type = "sine";
           osc.frequency.setValueAtTime(660, now);
@@ -658,11 +783,9 @@
           osc.frequency.setValueAtTime(520, now);
           osc.frequency.exponentialRampToValueAtTime(780, now + 0.12);
         }
-
         gain.gain.setValueAtTime(0.001, now);
         gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now);
@@ -698,9 +821,8 @@
       el.rateValue.textContent = voiceSettings.rate.toFixed(2);
       el.pitchValue.textContent = voiceSettings.pitch.toFixed(2);
       el.toneSelect.value = assistantTone;
-      if (voiceSettings.voiceURI) {
-        el.voiceSelect.value = voiceSettings.voiceURI;
-      }
+      updateToneBadge();
+      if (voiceSettings.voiceURI) el.voiceSelect.value = voiceSettings.voiceURI;
     }
 
     function populateVoices() {
@@ -722,11 +844,10 @@
         el.voiceSelect.appendChild(opt);
       });
 
-      if (voiceSettings.voiceURI && list.some((v) => v.voiceURI === voiceSettings.voiceURI)) {
-        el.voiceSelect.value = voiceSettings.voiceURI;
-      } else {
-        el.voiceSelect.value = "";
-      }
+      el.voiceSelect.value =
+        voiceSettings.voiceURI && list.some((v) => v.voiceURI === voiceSettings.voiceURI)
+          ? voiceSettings.voiceURI
+          : "";
     }
 
     function showToast(msg) {
@@ -747,9 +868,7 @@
 
     function log(msg) {
       el.logBox.textContent += `[${nowTime()}] ${msg}\n`;
-      if (autoScroll) {
-        el.logBox.scrollTop = el.logBox.scrollHeight;
-      }
+      if (autoScroll) el.logBox.scrollTop = el.logBox.scrollHeight;
     }
 
     function normalizeWakeText(text) {
@@ -766,16 +885,12 @@
     }
 
     function parseWakeWordsInput(raw) {
-      return Array.from(new Set(
-        raw.split(",").map((w) => normalizeWakeText(w)).filter(Boolean)
-      ));
+      return Array.from(new Set(raw.split(",").map((w) => normalizeWakeText(w)).filter(Boolean)));
     }
 
     function loadWakeWords() {
       try {
-        const raw = localStorage.getItem(WAKE_WORDS_KEY);
-        if (!raw) return [...DEFAULT_WAKE_WORDS];
-        const parsed = JSON.parse(raw);
+        const parsed = JSON.parse(localStorage.getItem(WAKE_WORDS_KEY) || "null");
         if (!Array.isArray(parsed)) return [...DEFAULT_WAKE_WORDS];
         const cleaned = parsed.map((w) => normalizeWakeText(String(w))).filter(Boolean);
         return cleaned.length ? Array.from(new Set(cleaned)) : [...DEFAULT_WAKE_WORDS];
@@ -815,13 +930,9 @@
         const del = document.createElement("button");
         del.type = "button";
         del.textContent = "×";
-        del.title = `${word} entfernen`;
         del.addEventListener("click", () => {
           const next = WAKE_WORDS.filter((w) => w !== word);
-          if (!next.length) {
-            showToast("Mindestens ein Wake-Word nötig");
-            return;
-          }
+          if (!next.length) return showToast("Mindestens ein Wake-Word nötig");
           saveWakeWords(next);
         });
         chip.append(label, del);
@@ -830,10 +941,7 @@
     }
 
     function saveWakeWords(list, silent = false) {
-      if (!list.length) {
-        log("Wake-Words: Bitte mindestens ein Triggerwort angeben.");
-        return;
-      }
+      if (!list.length) return log("Wake-Words: Bitte mindestens ein Triggerwort angeben.");
       WAKE_WORDS = Array.from(new Set(list));
       localStorage.setItem(WAKE_WORDS_KEY, JSON.stringify(WAKE_WORDS));
       syncWakeUi();
@@ -860,14 +968,13 @@
       if (!audioPrefs.followUp || mode !== "standby") return;
       clearFollowUp();
       followUpUntil = Date.now() + FOLLOW_UP_MS;
-      setUiMode("standby", "Follow-up aktiv (5s)...", "followup");
+      setUiMode("standby", "Follow-up (5s)", "followup");
       playTone(reason);
-
       followUpTimer = setTimeout(() => {
         if (mode === "standby" && Date.now() >= followUpUntil) {
           wakeArmed = false;
           followUpUntil = 0;
-          setUiMode("standby", "Standby (Wake-Word)", "standby");
+          setUiMode("standby", "Standby", "standby");
         }
       }, FOLLOW_UP_MS);
     }
@@ -886,9 +993,7 @@
 
     function stopSpeaking() {
       clearTimeout(speakFallbackTimer);
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       isSpeaking = false;
       lastSpokenAt = Date.now();
       if (mode === "standby") {
@@ -912,6 +1017,7 @@
 
       isSpeaking = true;
       lastSpokenText = normalizeCompare(text);
+      if (mode === "idle") setUiMode("idle", "Spricht...", "speaking");
 
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "de-DE";
@@ -927,10 +1033,9 @@
         clearTimeout(speakFallbackTimer);
         isSpeaking = false;
         lastSpokenAt = Date.now();
+        if (mode === "idle") setUiMode("idle", "Bereit", "");
         if (wasStandby && mode === "standby") {
-          if (opts.openFollowUp && audioPrefs.followUp) {
-            armFollowUpWindow("followup");
-          }
+          if (opts.openFollowUp && audioPrefs.followUp) armFollowUpWindow("followup");
           clearRestartTimer();
           restartTimer = setTimeout(() => {
             if (mode === "standby" && !isSpeaking) startRecognitionSession();
@@ -942,14 +1047,13 @@
       utter.onerror = finishSpeaking;
       const estimatedMs = (text.length * 90) / Math.max(0.6, voiceSettings.rate);
       speakFallbackTimer = setTimeout(finishSpeaking, Math.max(1500, estimatedMs));
-
       window.speechSynthesis.speak(utter);
     }
 
     function setUiMode(nextMode, label, dotClass = "") {
       mode = nextMode;
       el.statusText.textContent = label;
-      el.statusDot.className = `dot ${dotClass}`.trim();
+      el.statusDot.className = `pulse-ring ${dotClass}`.trim();
       el.standbyBtn.classList.toggle("active", mode === "standby");
       el.micBtn.textContent = mode === "mic" ? "Mikrofon stoppen" : "Mikrofon starten";
     }
@@ -971,10 +1075,8 @@
     function createRecognition() {
       if (!SpeechRecognition) {
         showError("SpeechRecognition wird in diesem Browser nicht unterstützt.");
-        log("System: SpeechRecognition nicht verfügbar.");
         return null;
       }
-
       const rec = new SpeechRecognition();
       rec.lang = "de-DE";
       rec.interimResults = false;
@@ -983,20 +1085,11 @@
 
       rec.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
-        if (!transcript) return;
-
-        if (isSpeaking || Date.now() - lastSpokenAt < 650) return;
-
-        const normTranscript = normalizeCompare(transcript);
-        if (
-          lastSpokenText &&
-          Date.now() - lastSpokenAt < 8000 &&
-          (normTranscript === lastSpokenText || lastSpokenText.includes(normTranscript))
-        ) {
-          log(`Echo ignoriert: "${transcript}"`);
+        if (!transcript || isSpeaking || Date.now() - lastSpokenAt < 650) return;
+        const norm = normalizeCompare(transcript);
+        if (lastSpokenText && Date.now() - lastSpokenAt < 8000 && (norm === lastSpokenText || lastSpokenText.includes(norm))) {
           return;
         }
-
         log(`Gehört (${mode}): ${transcript}`);
         handleSpokenText(transcript);
       };
@@ -1005,7 +1098,7 @@
         if (isSpeaking && (event.error === "aborted" || event.error === "audio-capture")) return;
         log(`Spracherkennung Fehler: ${event.error}`);
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-          showError("Mikrofon-Zugriff wurde blockiert. Bitte Berechtigung in Chrome prüfen.");
+          showError("Mikrofon-Zugriff blockiert. Bitte Berechtigung prüfen.");
           clearFollowUp();
           setUiMode("idle", "Bereit", "error");
           stopRecognition();
@@ -1018,7 +1111,7 @@
           if (Date.now() >= followUpUntil && wakeArmed) {
             clearFollowUp();
             wakeArmed = false;
-            setUiMode("standby", "Standby (Wake-Word)", "standby");
+            setUiMode("standby", "Standby", "standby");
           }
           clearRestartTimer();
           restartTimer = setTimeout(() => {
@@ -1038,11 +1131,7 @@
       const rec = createRecognition();
       if (!rec) return;
       recognition = rec;
-      try {
-        rec.start();
-      } catch (err) {
-        log(`Startfehler: ${err.message}`);
-      }
+      try { rec.start(); } catch (err) { log(`Startfehler: ${err.message}`); }
     }
 
     function handleSpokenText(transcript) {
@@ -1051,32 +1140,21 @@
 
       if (mode === "standby" && !wakeArmed && !inFollowUp) {
         const matchedWord = WAKE_WORDS.find((w) => clean.includes(w));
-        if (!matchedWord) {
-          log(`Wake-Word nicht erkannt in: "${clean}"`);
-          return;
-        }
-
+        if (!matchedWord) return;
         wakeArmed = true;
         playTone("wake");
         const afterWake = clean.slice(clean.indexOf(matchedWord) + matchedWord.length).trim();
-
         if (afterWake.length > 1) {
-          log(`Wake-Word ("${matchedWord}") + Befehl erkannt: ${afterWake}`);
           runCommand(afterWake, { openFollowUp: true });
           return;
         }
-
-        log(`Wake-Word ("${matchedWord}") erkannt! Sage jetzt deinen Befehl.`);
-        setUiMode("standby", "Wake-Word aktiv (Befehl?)", "listening");
+        setUiMode("standby", "Wake-Word aktiv", "listening");
         speak(pickToneLine("wake", "Ja?"), { openFollowUp: true });
         return;
       }
 
       runCommand(transcript, { openFollowUp: mode === "standby" });
-
-      if (mode !== "standby") {
-        setUiMode("idle", "Bereit", "");
-      }
+      if (mode !== "standby") setUiMode("idle", "Bereit", "");
     }
 
     function getCalendarWeek(date = new Date()) {
@@ -1101,7 +1179,6 @@
       const curTemp = data.current?.temperature_2m;
       const curWind = data.current?.wind_speed_10m;
       const curRain = data.current?.precipitation_probability;
-
       const dMax = data.daily?.temperature_2m_max || [];
       const dMin = data.daily?.temperature_2m_min || [];
       const dRain = data.daily?.precipitation_probability_max || [];
@@ -1109,18 +1186,12 @@
 
       const dayIdx = opts.mode === "tomorrow" ? 1 : 0;
       const label = dayIdx === 1 ? "morgen" : "heute";
-      const tMax = dMax[dayIdx];
-      const tMin = dMin[dayIdx];
-      const rProb = dRain[dayIdx];
-      const wMax = dWind[dayIdx];
-
       const tonePrefix = assistantTone !== "normal" ? `${pickToneLine("weather", "")} ` : "";
 
       if (opts.mode === "rain") {
-        const rainText = rProb !== undefined
-          ? `Regen-Check Bremerhaven (${label}): bis zu ${rProb} % Regenwahrscheinlichkeit.`
+        const rainText = dRain[dayIdx] !== undefined
+          ? `Regen-Check Bremerhaven (${label}): bis zu ${dRain[dayIdx]} % Regenwahrscheinlichkeit.`
           : `Regen-Check Bremerhaven: aktuell ${curRain ?? 0} %.`;
-        contextState.lastWeather = rainText;
         log(rainText);
         speak(`${tonePrefix}${rainText}`, { openFollowUp: opts.openFollowUp });
         return;
@@ -1128,21 +1199,14 @@
 
       if (opts.mode === "today" || opts.mode === "tomorrow") {
         const forecastText =
-          `Vorhersage Bremerhaven (${label}): ${tMin} bis ${tMax} °C, ` +
-          `Regenrisiko ${rProb ?? 0} %, Böen/Wind bis ${wMax ?? curWind} km/h.`;
-        contextState.lastWeather = forecastText;
+          `Vorhersage Bremerhaven (${label}): ${dMin[dayIdx]} bis ${dMax[dayIdx]} °C, ` +
+          `Regenrisiko ${dRain[dayIdx] ?? 0} %, Böen/Wind bis ${dWind[dayIdx] ?? curWind} km/h.`;
         log(forecastText);
-        speak(
-          `${tonePrefix}Für ${label} in Bremerhaven ${tMin} bis ${tMax} Grad, Regenrisiko ${rProb ?? 0} Prozent.`,
-          { openFollowUp: opts.openFollowUp }
-        );
+        speak(`${tonePrefix}Für ${label} in Bremerhaven ${dMin[dayIdx]} bis ${dMax[dayIdx]} Grad.`, { openFollowUp: opts.openFollowUp });
         return;
       }
 
-      const msg =
-        `Wetter Bremerhaven: ${curTemp} °C, Wind ${curWind} km/h` +
-        (rProb !== undefined ? `, heute bis ${rProb} % Regenrisiko.` : ".");
-      contextState.lastWeather = msg;
+      const msg = `Wetter Bremerhaven: ${curTemp} °C, Wind ${curWind} km/h` + (curRain !== undefined ? `, heute bis ${curRain} % Regenrisiko.` : ".");
       log(msg);
       speak(`${tonePrefix}Bremerhaven hat ${curTemp} Grad.`, { openFollowUp: opts.openFollowUp });
     }
@@ -1224,64 +1288,10 @@
         delBtn.type = "button";
         delBtn.className = "small danger-soft";
         delBtn.textContent = "×";
-        delBtn.title = "Löschen";
         delBtn.addEventListener("click", () => deleteStorageItem(key, idx));
         row.append(span, delBtn);
         el.storageList.appendChild(row);
       });
-    }
-
-    function convertUnit(lower) {
-      const m = lower.match(/^(-?\d+(?:[.,]\d+)?)\s*(cm|mm|m|km|g|kg|°c|c|°f|f)\s+(?:in|nach|zu)\s+(cm|mm|m|km|g|kg|°c|c|°f|f)$/);
-      if (!m) return null;
-
-      const val = Number(m[1].replace(",", "."));
-      const from = m[2].replace("°", "");
-      const to = m[3].replace("°", "");
-      if (!Number.isFinite(val) || from === to) return null;
-
-      if ((from === "c" || from === "f") && (to === "c" || to === "f")) {
-        const res = from === "c" ? (val * 9) / 5 + 32 : ((val - 32) * 5) / 9;
-        return `${val} °${from.toUpperCase()} sind ${Math.round(res * 100) / 100} °${to.toUpperCase()}.`;
-      }
-
-      const lengthToM = { mm: 0.001, cm: 0.01, m: 1, km: 1000 };
-      if (from in lengthToM && to in lengthToM) {
-        const res = (val * lengthToM[from]) / lengthToM[to];
-        return `${val} ${from} sind ${Math.round(res * 1e6) / 1e6} ${to}.`;
-      }
-
-      const weightToG = { g: 1, kg: 1000 };
-      if (from in weightToG && to in weightToG) {
-        const res = (val * weightToG[from]) / weightToG[to];
-        return `${val} ${from} sind ${Math.round(res * 1e6) / 1e6} ${to}.`;
-      }
-
-      return null;
-    }
-
-    function calcAreaOrVolume(lower) {
-      const areaMatch = lower.match(/^(?:fläche|flaeche)\s+(?:von\s+)?(.+)$/);
-      if (areaMatch) {
-        const nums = areaMatch[1].match(/\d+(?:[.,]\d+)?/g)?.map((n) => Number(n.replace(",", ".")));
-        if (nums && nums.length >= 2) {
-          const area = Math.round(nums[0] * nums[1] * 1e4) / 1e4;
-          contextState.lastResult = area;
-          return `Fläche: ${area} Quadratmeter.`;
-        }
-      }
-
-      const volMatch = lower.match(/^volumen\s+(?:von\s+)?(.+)$/);
-      if (volMatch) {
-        const nums = volMatch[1].match(/\d+(?:[.,]\d+)?/g)?.map((n) => Number(n.replace(",", ".")));
-        if (nums && nums.length >= 3) {
-          const vol = Math.round(nums[0] * nums[1] * nums[2] * 1e4) / 1e4;
-          contextState.lastResult = vol;
-          return `Volumen: ${vol} Kubikmeter.`;
-        }
-      }
-
-      return null;
     }
 
     function bigIntSqrt(n) {
@@ -1289,10 +1299,7 @@
       if (n < 2n) return n;
       let x = n;
       let y = (x + 1n) >> 1n;
-      while (y < x) {
-        x = y;
-        y = (x + n / x) >> 1n;
-      }
+      while (y < x) { x = y; y = (x + n / x) >> 1n; }
       return x;
     }
 
@@ -1306,9 +1313,7 @@
       for (let i = 0; i < 200; i++) {
         const xPow = x ** kMinus1;
         const next = (kMinus1 * x + n / xPow) / k;
-        if (next === x || next === prev) {
-          return next < x ? next : x;
-        }
+        if (next === x || next === prev) return next < x ? next : x;
         prev = x;
         x = next;
       }
@@ -1331,7 +1336,6 @@
 
     function safeCalc(expr) {
       const rawLower = expr.toLowerCase();
-
       const bigRootMatch = rawLower.match(
         /(?:(dritte|3\.?)\s*wurzel\s*(?:aus|von)?\s*|(?:quadrat)?wurzel\s*(?:aus|von)?\s*)([+-]?\d[\d\s.,eE+]*)/
       );
@@ -1354,9 +1358,6 @@
         .replace(/(?:quadrat)?wurzel\s*(?:aus|von)?\s*(\d+(?:[.,]\d+)?(?:e[+-]?\d+)?)/g, " sqrt($1) ")
         .replace(/zum quadrat|im quadrat/g, " ^ 2 ")
         .replace(/\bhoch\b/g, " ^ ")
-        .replace(/(\d+(?:[.,]\d+)?)\s*prozent\s+von\s+(\d+(?:[.,]\d+)?)/g, (_, p, v) =>
-          `(${Number(p.replace(",", "."))} / 100 * ${Number(v.replace(",", "."))})`
-        )
         .replace(/\bmal\b|\bx\b/g, "*")
         .replace(/\bgeteilt durch\b|\bdurch\b/g, "/")
         .replace(/\bplus\b/g, "+")
@@ -1364,8 +1365,6 @@
         .replace(/,/g, ".")
         .replace(/[^0-9a-z+\-*/^().\s]/g, " ")
         .trim();
-
-      clean = clean.replace(/(^|\()\s*-\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)/g, "$1(0 - $2)");
 
       const tokens = clean.match(/(sqrt|\d+(?:\.\d+)?(?:e[+-]?\d+)?|[+\-*/^()])/g);
       if (!tokens || !tokens.length) return null;
@@ -1376,23 +1375,14 @@
       const rightAssoc = { "^": true, sqrt: true };
 
       for (const t of tokens) {
-        if (/^\d/.test(t) && !/^sqrt$/.test(t)) {
-          output.push(Number(t));
-        } else if (t === "sqrt") {
-          ops.push(t);
-        } else if (t === "(") {
-          ops.push(t);
-        } else if (t === ")") {
+        if (/^\d/.test(t) && !/^sqrt$/.test(t)) output.push(Number(t));
+        else if (t === "sqrt" || t === "(") ops.push(t);
+        else if (t === ")") {
           while (ops.length && ops[ops.length - 1] !== "(") output.push(ops.pop());
           ops.pop();
           if (ops[ops.length - 1] === "sqrt") output.push(ops.pop());
         } else {
-          while (
-            ops.length &&
-            ops[ops.length - 1] !== "(" &&
-            (prec[ops[ops.length - 1]] > prec[t] ||
-              (prec[ops[ops.length - 1]] === prec[t] && !rightAssoc[t]))
-          ) {
+          while (ops.length && ops[ops.length - 1] !== "(" && (prec[ops[ops.length - 1]] > prec[t] || (prec[ops[ops.length - 1]] === prec[t] && !rightAssoc[t]))) {
             output.push(ops.pop());
           }
           ops.push(t);
@@ -1402,9 +1392,8 @@
 
       const stack = [];
       for (const item of output) {
-        if (typeof item === "number") {
-          stack.push(item);
-        } else if (item === "sqrt") {
+        if (typeof item === "number") stack.push(item);
+        else if (item === "sqrt") {
           const a = stack.pop();
           if (a === undefined || a < 0) return { error: "Wurzel aus negativer Zahl nicht reell." };
           stack.push(Math.sqrt(a));
@@ -1421,60 +1410,15 @@
       }
 
       const result = stack[0];
-      if (result === Infinity || result === -Infinity) {
-        return { error: "Ergebnis über dem JavaScript-Limit (Infinity)." };
-      }
       if (!Number.isFinite(result)) return null;
       return { value: result, exactBigInt: false };
     }
 
-    function reportCalcResult(calcRes, openFollowUp) {
-      if (calcRes?.error) {
-        log(calcRes.error);
-        speak(calcRes.error, { openFollowUp });
-        return true;
-      }
-      if (calcRes && calcRes.value !== undefined) {
-        const displayVal = calcRes.exactBigInt
-          ? calcRes.value
-          : String(Number(calcRes.value.toPrecision(12)));
-        contextState.lastResult = calcRes.exactBigInt ? displayVal : calcRes.value;
-        const msg = `Ergebnis: ${displayVal}`;
-        log(msg);
-        speak(msg, { openFollowUp });
-        return true;
-      }
-      return false;
-    }
-
     async function openTargetApp(key) {
       const target = APP_TARGETS[key];
-      if (!target) {
-        log(`App nicht hinterlegt: ${key}`);
-        speak(`Ich kenne die App ${key} noch nicht.`);
-        return;
-      }
-
-      if (window.NativeAppLauncher?.openPackage) {
-        try {
-          const ok = await window.NativeAppLauncher.openPackage(target.packageName);
-          if (ok) {
-            log(`Starte App nativ: ${key} (${target.packageName})`);
-            speak(`Öffne ${key}.`);
-            return;
-          }
-        } catch (err) {
-          log(`Native-Start fehlgeschlagen: ${err.message}`);
-        }
-      }
-
+      if (!target) return log(`App nicht hinterlegt: ${key}`);
       const fallbackUrl = target.scheme || target.webFallback;
-      if (!fallbackUrl) {
-        log(`Kein Browser-Fallback für ${key} vorhanden (nur in App-Wrapper verfügbar).`);
-        speak(`Für ${key} wird die App-Version benötigt.`);
-        return;
-      }
-
+      if (!fallbackUrl) return log(`Kein Browser-Fallback für ${key} vorhanden.`);
       log(`Versuche App-Start (${key}): ${fallbackUrl}`);
       speak(`Öffne ${key}.`);
       window.location.href = fallbackUrl;
@@ -1483,41 +1427,13 @@
     async function startPhoneCall(rawTarget) {
       const cleanedTarget = rawTarget.trim();
       const lowerTarget = cleanedTarget.toLowerCase();
-
       const directNumber = cleanedTarget.replace(/[^\d+]/g, "");
       const contactKey = Object.keys(CALL_CONTACTS).find((k) => lowerTarget.includes(k));
       const number = directNumber.length >= 5 ? directNumber : (contactKey ? CALL_CONTACTS[contactKey] : "");
-
-      if (!number && !contactKey) {
-        log(`Kein Kontakt oder keine Nummer erkannt für: "${cleanedTarget}"`);
-        speak("Ich habe keinen passenden Kontakt oder keine Nummer gefunden.");
-        return;
-      }
-
-      if (window.NativeAppLauncher?.callNumber) {
-        try {
-          const ok = await window.NativeAppLauncher.callNumber({
-            name: contactKey || cleanedTarget,
-            number
-          });
-          if (ok) {
-            log(`Anruf über App gestartet: ${contactKey || number}`);
-            speak(`Rufe ${contactKey || number} an.`);
-            return;
-          }
-        } catch (err) {
-          log(`Native-Anruf fehlgeschlagen: ${err.message}`);
-        }
-      }
-
-      if (number) {
-        log(`Öffne Dialer: tel:${number}`);
-        speak(`Wähle ${contactKey || number}.`);
-        window.location.href = `tel:${number}`;
-      } else {
-        log(`Kontakt "${contactKey}" hat keine Nummer hinterlegt.`);
-        speak(`Für ${contactKey} ist keine Nummer hinterlegt.`);
-      }
+      if (!number) return log(`Kein Kontakt oder keine Nummer erkannt für: "${cleanedTarget}"`);
+      log(`Öffne Dialer: tel:${number}`);
+      speak(`Wähle ${contactKey || number}.`);
+      window.location.href = `tel:${number}`;
     }
 
     function startTimer(sec = 10) {
@@ -1526,9 +1442,7 @@
       updateClockLine();
       const msg = `Timer gestartet: ${sec}s.`;
       log(msg);
-      if (assistantTone !== "normal") {
-        speak(`${pickToneLine("timer", "")} ${msg}`);
-      }
+      if (assistantTone !== "normal") speak(`${pickToneLine("timer", "")} ${msg}`);
       timerInterval = setInterval(() => {
         timerSeconds -= 1;
         updateClockLine();
@@ -1577,9 +1491,7 @@
 
     async function runMacro(steps) {
       for (const step of steps) {
-        const cleanStep = step.trim();
-        if (!cleanStep) continue;
-        await runCommand(cleanStep, { recordHistory: false, openFollowUp: false });
+        if (step.trim()) await runCommand(step.trim(), { recordHistory: false, openFollowUp: false });
       }
     }
 
@@ -1588,27 +1500,20 @@
       if (!text) return;
       const lower = text.toLowerCase();
       log(`Du: ${text}`);
-
       const openFollowUp = Boolean(opts.openFollowUp);
 
       if (lower === "sei beleidigt" || lower === "beleidigt") {
         setAssistantTone("sulky");
-        speak("Na toll. Bin jetzt beleidigt.", { openFollowUp });
-        return;
+        return speak("Na toll. Bin jetzt beleidigt.", { openFollowUp });
       }
-
       if (lower === "sei frech" || lower === "frech") {
         setAssistantTone("sassy");
-        speak("Endlich mal ein bisschen Würze.", { openFollowUp });
-        return;
+        return speak("Endlich mal ein bisschen Würze.", { openFollowUp });
       }
-
       if (lower === "sei normal" || lower === "normal") {
         setAssistantTone("normal");
-        speak("Okay, wieder brav.", { openFollowUp });
-        return;
+        return speak("Okay, wieder brav.", { openFollowUp });
       }
-
       if (lower === "sei still" || lower === "stopp" || lower === "ruhe") {
         clearFollowUp();
         wakeArmed = false;
@@ -1616,336 +1521,90 @@
         log(pickToneLine("stop", "Sprachausgabe gestoppt."));
         return;
       }
-
       if (lower === "nochmal" || lower === "wiederholen") {
-        if (!contextState.lastCommand) {
-          speak("Es gibt keinen vorherigen Befehl.", { openFollowUp });
-          return;
-        }
+        if (!contextState.lastCommand) return speak("Es gibt keinen vorherigen Befehl.", { openFollowUp });
         const prefix = assistantTone !== "normal" ? `${pickToneLine("repeat", "")} ` : "";
-        await runCommand(contextState.lastCommand, { recordHistory: false, openFollowUp, repeatPrefix: prefix });
-        return;
+        return runCommand(contextState.lastCommand, { recordHistory: false, openFollowUp, repeatPrefix: prefix });
       }
-
-      if (opts.recordHistory !== false) {
-        contextState.lastCommand = text;
-      }
-
-      if (opts.repeatPrefix) {
-        log(opts.repeatPrefix.trim());
-      }
-
-      if (lower.includes("was war das ergebnis")) {
-        if (contextState.lastResult === null) {
-          speak("Kein Rechenergebnis gespeichert.", { openFollowUp });
-          return;
-        }
-        const msg = `Letztes Ergebnis: ${contextState.lastResult}`;
-        log(msg);
-        speak(msg, { openFollowUp });
-        return;
-      }
+      if (opts.recordHistory !== false) contextState.lastCommand = text;
+      if (opts.repeatPrefix) log(opts.repeatPrefix.trim());
 
       const macroCreate = lower.match(/^makro\s+([a-z0-9äöüß_-]+)\s*=\s*(.+)$/);
       if (macroCreate) {
-        const name = macroCreate[1];
-        const steps = macroCreate[2].split(";").map((s) => s.trim()).filter(Boolean);
-        MACROS[name] = steps;
+        MACROS[macroCreate[1]] = macroCreate[2].split(";").map((s) => s.trim()).filter(Boolean);
         saveMacros();
-        const msg = `Makro "${name}" gespeichert (${steps.join(" -> ")}).`;
-        log(msg);
-        speak(`Makro ${name} gespeichert.`, { openFollowUp });
-        return;
+        log(`Makro "${macroCreate[1]}" gespeichert.`);
+        return speak(`Makro ${macroCreate[1]} gespeichert.`, { openFollowUp });
       }
-
       if (Object.prototype.hasOwnProperty.call(MACROS, lower)) {
         log(`Starte Makro: ${lower}`);
-        await runMacro(MACROS[lower]);
-        return;
-      }
-
-      if (lower.includes("standby aus") || lower.includes("standby beenden")) {
-        clearFollowUp();
-        stopRecognition();
-        wakeArmed = false;
-        setUiMode("idle", "Bereit", "");
-        log("Standby / Wake-Word beendet.");
-        return;
-      }
-
-      if (lower.includes("log leeren")) {
-        el.logBox.textContent = "";
-        return;
+        return runMacro(MACROS[lower]);
       }
 
       const voiceCallMatch = lower.match(/^(?:ruf|rufe|anruf(?:en)?|call)\s+(.+?)(?:\s+an)?$/);
       if (voiceCallMatch) {
         clearFollowUp();
         wakeArmed = false;
-        await startPhoneCall(voiceCallMatch[1]);
-        return;
+        return startPhoneCall(voiceCallMatch[1]);
       }
 
       const openMatch = lower.match(/^(?:öffne|oeffne|starte)\s+(?:die\s+app\s+)?(.+)$/);
       if (openMatch) {
-        const spokenName = openMatch[1].trim();
-        const matchedKey = Object.keys(APP_TARGETS).find((k) => spokenName.includes(k));
+        const matchedKey = Object.keys(APP_TARGETS).find((k) => openMatch[1].trim().includes(k));
         if (matchedKey) {
           clearFollowUp();
           wakeArmed = false;
-          await openTargetApp(matchedKey);
-          return;
-        }
-      }
-
-      const unitRes = convertUnit(lower);
-      if (unitRes) {
-        log(unitRes);
-        speak(unitRes, { openFollowUp });
-        return;
-      }
-
-      const geoRes = calcAreaOrVolume(lower);
-      if (geoRes) {
-        log(geoRes);
-        speak(geoRes, { openFollowUp });
-        return;
-      }
-
-      const chooseMatch = lower.match(/^(?:wähle|waehle|entscheide)\s+(?:zwischen\s+)?(.+)$/);
-      if (chooseMatch) {
-        const options = chooseMatch[1].split(/,|oder/).map((s) => s.trim()).filter(Boolean);
-        if (options.length >= 2) {
-          const pick = options[Math.floor(Math.random() * options.length)];
-          const msg = `Auswahl: ${pick}`;
-          log(msg);
-          speak(pick, { openFollowUp });
-          return;
+          return openTargetApp(matchedKey);
         }
       }
 
       if (lower.includes("regen") || lower.includes("regnet")) {
-        try {
-          const modeType = lower.includes("morgen") ? "tomorrow" : "rain";
-          await fetchWeatherBremerhaven({ mode: modeType, openFollowUp });
-        } catch (err) {
-          log(`Wetter-Fehler: ${err.message}`);
-        }
+        try { await fetchWeatherBremerhaven({ mode: lower.includes("morgen") ? "tomorrow" : "rain", openFollowUp }); }
+        catch (err) { log(`Wetter-Fehler: ${err.message}`); }
         return;
       }
-
       if (lower.includes("wetter") || lower.includes("vorhersage")) {
         try {
-          let wMode = "current";
-          if (lower.includes("morgen")) wMode = "tomorrow";
-          else if (lower.includes("heute")) wMode = "today";
+          const wMode = lower.includes("morgen") ? "tomorrow" : lower.includes("heute") ? "today" : "current";
           await fetchWeatherBremerhaven({ mode: wMode, openFollowUp });
-        } catch (err) {
-          log(`Wetter-Fehler: ${err.message}`);
-        }
+        } catch (err) { log(`Wetter-Fehler: ${err.message}`); }
         return;
       }
-
       if (lower.includes("uhrzeit") || lower.includes("kw")) {
         const msg = `Es ist ${nowTime()}, Kalenderwoche ${getCalendarWeek()}.`;
         log(msg);
-        speak(msg, { openFollowUp });
-        return;
+        return speak(msg, { openFollowUp });
       }
-
-      if (lower.includes("wochentag") || lower.includes("datum")) {
-        const now = new Date();
-        const weekday = now.toLocaleDateString("de-DE", { weekday: "long" });
-        const fullDate = now.toLocaleDateString("de-DE");
-        const msg = `Heute ist ${weekday}, der ${fullDate}.`;
-        log(msg);
-        speak(msg, { openFollowUp });
-        return;
-      }
-
-      if (lower.includes("tage bis weihnachten")) {
-        const now = new Date();
-        let xmas = new Date(now.getFullYear(), 11, 24);
-        if (now > xmas) xmas = new Date(now.getFullYear() + 1, 11, 24);
-        const days = Math.ceil((xmas - now) / 86400000);
-        const msg = `Noch ${days} Tage bis Heiligabend.`;
-        log(msg);
-        speak(msg, { openFollowUp });
-        return;
-      }
-
       if (lower.includes("timer") || lower.includes("erinnere mich")) {
-        const minMatch = lower.match(/(\d+)\s*(min|minute|minuten)/);
-        const secMatch = lower.match(/(\d+)\s*(s|sek|sekunde|sekunden)/);
-        const anyMatch = lower.match(/(\d+)/);
-        let seconds = 10;
-        if (minMatch) seconds = Number(minMatch[1]) * 60;
-        else if (secMatch) seconds = Number(secMatch[1]);
-        else if (anyMatch) seconds = Number(anyMatch[1]);
-        startTimer(seconds);
+        const m = lower.match(/(\d+)\s*(min|minute|minuten)/);
+        const s = lower.match(/(\d+)\s*(s|sek|sekunde|sekunden)/);
+        const any = lower.match(/(\d+)/);
+        startTimer(m ? Number(m[1]) * 60 : s ? Number(s[1]) : any ? Number(any[1]) : 10);
         if (openFollowUp) armFollowUpWindow("followup");
         return;
       }
+      if (lower.includes("stoppuhr start")) return startStopwatch();
+      if (lower.includes("stoppuhr stopp")) return stopStopwatch();
+      if (lower.includes("stoppuhr reset")) return resetStopwatch();
+      if (lower.includes("runde")) return recordLap();
 
-      if (lower.includes("stoppuhr start") || lower.includes("stoppuhr starten")) {
-        startStopwatch();
-        if (openFollowUp) armFollowUpWindow("followup");
-        return;
-      }
-
-      if (lower.includes("stoppuhr stopp") || lower.includes("stoppuhr anhalten")) {
-        stopStopwatch();
-        if (openFollowUp) armFollowUpWindow("followup");
-        return;
-      }
-
-      if (lower.includes("stoppuhr reset") || lower.includes("stoppuhr zurücksetzen")) {
-        resetStopwatch();
-        if (openFollowUp) armFollowUpWindow("followup");
-        return;
-      }
-
-      if (lower.includes("runde") || lower.includes("zwischenzeit")) {
-        recordLap();
-        return;
-      }
-
-      if (lower.includes("wuerfel") || lower.includes("würfel")) {
-        const roll = Math.floor(Math.random() * 6) + 1;
-        log(`Würfel: ${roll}`);
-        speak(`Eine ${roll}.`, { openFollowUp });
-        return;
-      }
-
-      if (lower.includes("muenze") || lower.includes("münze")) {
-        const side = Math.random() < 0.5 ? "Kopf" : "Zahl";
-        log(`Münze: ${side}`);
-        speak(side, { openFollowUp });
-        return;
-      }
-
-      const rangeMatch = lower.match(/zufallszahl\s+(?:zwischen\s+)?(\d+)\s+(?:und|bis)\s+(\d+)/);
-      if (rangeMatch) {
-        const min = Math.min(Number(rangeMatch[1]), Number(rangeMatch[2]));
-        const max = Math.max(Number(rangeMatch[1]), Number(rangeMatch[2]));
-        const num = Math.floor(Math.random() * (max - min + 1)) + min;
-        const msg = `Zufallszahl: ${num}`;
-        log(msg);
-        speak(`${num}.`, { openFollowUp });
-        return;
-      }
-
-      const followCalcMatch = lower.match(/^(mal|durch|geteilt durch|plus|minus)\s+(.+)$/);
-      if (followCalcMatch && contextState.lastResult !== null) {
-        const base = String(contextState.lastResult);
-        const combined = `${base} ${followCalcMatch[1]} ${followCalcMatch[2]}`;
-        const calcRes = safeCalc(combined);
-        if (reportCalcResult(calcRes, openFollowUp)) return;
-      }
-
-      if (
-        lower.startsWith("rechne ") ||
-        lower.startsWith("was ist ") ||
-        lower.startsWith("wie viel ist ") ||
-        /\b(mal|durch|geteilt durch|plus|minus|hoch|quadrat|wurzel|prozent)\b/.test(lower)
-      ) {
+      if (lower.startsWith("rechne ") || lower.startsWith("was ist ") || /\b(mal|durch|plus|minus|hoch|quadrat|wurzel)\b/.test(lower)) {
         const calcRes = safeCalc(text);
-        if (reportCalcResult(calcRes, openFollowUp)) return;
-      }
-
-      if (lower.startsWith("notiz ")) {
-        saveNote(text.slice(6));
-        if (openFollowUp) armFollowUpWindow("followup");
-        return;
-      }
-
-      if (lower.includes("notizen vorlesen")) {
-        const notes = loadStorageArray(NOTES_KEY);
-        if (!notes.length) {
-          speak("Keine Notizen gespeichert.", { openFollowUp });
-          return;
+        if (calcRes?.error) {
+          log(calcRes.error);
+          return speak(calcRes.error, { openFollowUp });
         }
-        const spoken = notes.slice(0, 5).join(". ");
-        log(`Notizen: ${spoken}`);
-        speak(spoken, { openFollowUp });
-        return;
-      }
-
-      if (lower.includes("letzte notiz löschen")) {
-        const notes = loadStorageArray(NOTES_KEY);
-        if (!notes.length) {
-          speak("Keine Notizen zum Löschen.", { openFollowUp });
-          return;
+        if (calcRes?.value !== undefined) {
+          const displayVal = calcRes.exactBigInt ? calcRes.value : String(Number(calcRes.value.toPrecision(12)));
+          contextState.lastResult = displayVal;
+          const msg = `Ergebnis: ${displayVal}`;
+          log(msg);
+          return speak(msg, { openFollowUp });
         }
-        const removed = notes.shift();
-        saveStorageArray(NOTES_KEY, notes);
-        renderStorageTab();
-        log(`Notiz gelöscht: ${removed}`);
-        speak("Letzte Notiz gelöscht.", { openFollowUp });
-        return;
       }
 
-      if (lower.startsWith("auf die liste ")) {
-        addListItem(text.slice(14), openFollowUp);
-        return;
-      }
-
-      if (lower.includes("liste leeren")) {
-        saveStorageArray(LIST_KEY, []);
-        renderStorageTab();
-        log("Liste geleert.");
-        speak("Liste geleert.", { openFollowUp });
-        return;
-      }
-
-      if (lower.includes("liste vorlesen")) {
-        const list = loadStorageArray(LIST_KEY);
-        const msg = list.length ? `Auf der Liste: ${list.join(", ")}.` : "Die Liste ist leer.";
-        log(msg);
-        speak(msg, { openFollowUp });
-        return;
-      }
-
-      if (lower.includes("kopiere letzte antwort")) {
-        if (!lastReplyText) {
-          log("Keine letzte Antwort vorhanden.");
-          return;
-        }
-        try {
-          await navigator.clipboard.writeText(lastReplyText);
-          log(`Kopiert: "${lastReplyText}"`);
-          speak("Kopiert.", { openFollowUp });
-          showToast("Antwort kopiert");
-        } catch (_) {
-          log("Zwischenablage nicht verfügbar.");
-        }
-        return;
-      }
-
-      if (lower.startsWith("whatsapp ")) {
-        const rest = text.slice(9).trim();
-        const phoneMatch = rest.match(/^(?:an\s+)?(\+?\d[\d\s/-]{5,})\s+(?:text\s+)?(.+)$/i);
-        let url = "https://wa.me/";
-        if (phoneMatch) {
-          const phone = phoneMatch[1].replace(/\D/g, "");
-          const msg = phoneMatch[2].replace(/^text\s+/i, "").trim();
-          url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-        } else {
-          const msg = rest.replace(/^text\s+/i, "").trim();
-          url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
-        }
-        log(`Öffne WhatsApp-Entwurf: ${url}`);
-        window.open(url, "_blank", "noopener,noreferrer");
-        return;
-      }
-
-      if (lower.startsWith("karte ") || lower.startsWith("zeige karte ")) {
-        const place = text.replace(/^(?:zeige\s+)?karte\s+/i, "").trim();
-        const url = `https://www.openstreetmap.org/search?query=${encodeURIComponent(place)}`;
-        log(`Öffne Karte: ${place}`);
-        window.open(url, "_blank", "noopener,noreferrer");
-        return;
-      }
+      if (lower.startsWith("notiz ")) return saveNote(text.slice(6));
+      if (lower.startsWith("auf die liste ")) return addListItem(text.slice(14), openFollowUp);
 
       const unknownLine = pickToneLine("unknown", `Unbekannter Befehl: "${text}".`);
       log(unknownLine);
@@ -1953,57 +1612,99 @@
       else if (openFollowUp) armFollowUpWindow("followup");
     }
 
-    // Events
-    el.toggleWakeBtn.addEventListener("click", () => {
-      const open = el.wakePanel.classList.toggle("open");
-      el.toggleWakeBtn.classList.toggle("active", open);
+    function exportBackupJson() {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        tone: assistantTone,
+        voiceSettings,
+        audioPrefs,
+        wakeWords: WAKE_WORDS,
+        macros: MACROS,
+        notes: loadStorageArray(NOTES_KEY),
+        list: loadStorageArray(LIST_KEY)
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sprachassistent-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup exportiert");
+    }
+
+    async function importBackupJson(file) {
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || typeof data !== "object") throw new Error("Ungültiges JSON");
+        if (Array.isArray(data.notes)) saveStorageArray(NOTES_KEY, data.notes);
+        if (Array.isArray(data.list)) saveStorageArray(LIST_KEY, data.list);
+        if (Array.isArray(data.wakeWords) && data.wakeWords.length) saveWakeWords(parseWakeWordsInput(data.wakeWords.join(",")), true);
+        if (data.macros && typeof data.macros === "object") {
+          MACROS = { ...DEFAULT_MACROS, ...data.macros };
+          saveMacros();
+        }
+        if (data.voiceSettings && typeof data.voiceSettings === "object") {
+          voiceSettings = { ...DEFAULT_VOICE_SETTINGS, ...data.voiceSettings };
+          saveVoiceSettings();
+          syncVoiceControls();
+        }
+        if (data.audioPrefs && typeof data.audioPrefs === "object") {
+          audioPrefs = { ...DEFAULT_AUDIO_PREFS, ...data.audioPrefs };
+          saveAudioPrefs();
+        }
+        if (["normal", "sassy", "sulky"].includes(data.tone)) setAssistantTone(data.tone, true);
+        syncWakeUi();
+        renderStorageTab();
+        log("System: JSON-Backup importiert.");
+        showToast("Backup importiert");
+      } catch (err) {
+        log(`Import-Fehler: ${err.message}`);
+        showToast("Import fehlgeschlagen");
+      }
+    }
+
+    el.openSettingsBtn.addEventListener("click", () => openDrawer(true));
+    el.closeSettingsBtn.addEventListener("click", () => openDrawer(false));
+    el.drawerBackdrop.addEventListener("click", () => openDrawer(false));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") openDrawer(false);
+    });
+
+    el.exportJsonBtn.addEventListener("click", exportBackupJson);
+    el.importJsonBtn.addEventListener("click", () => el.importJsonInput.click());
+    el.importJsonInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (file) importBackupJson(file);
+      e.target.value = "";
     });
 
     el.wakeToneToggle.addEventListener("change", () => {
       audioPrefs.wakeTone = el.wakeToneToggle.checked;
       saveAudioPrefs();
-      showToast(audioPrefs.wakeTone ? "Wake-Ton an" : "Wake-Ton aus");
     });
-
     el.followUpToggle.addEventListener("change", () => {
       audioPrefs.followUp = el.followUpToggle.checked;
       if (!audioPrefs.followUp) clearFollowUp();
       saveAudioPrefs();
-      showToast(audioPrefs.followUp ? "Follow-up an" : "Follow-up aus");
     });
-
-    el.toggleVoiceBtn.addEventListener("click", () => {
-      const open = el.voicePanel.classList.toggle("open");
-      el.toggleVoiceBtn.classList.toggle("active", open);
-      populateVoices();
-    });
-
     el.voiceSelect.addEventListener("change", () => {
       voiceSettings.voiceURI = el.voiceSelect.value;
       saveVoiceSettings();
-      showToast("Stimme gespeichert");
     });
-
-    el.toneSelect.addEventListener("change", () => {
-      setAssistantTone(el.toneSelect.value);
-    });
-
+    el.toneSelect.addEventListener("change", () => setAssistantTone(el.toneSelect.value));
     el.rateRange.addEventListener("input", () => {
       voiceSettings.rate = Number(el.rateRange.value);
       el.rateValue.textContent = voiceSettings.rate.toFixed(2);
       saveVoiceSettings();
     });
-
     el.pitchRange.addEventListener("input", () => {
       voiceSettings.pitch = Number(el.pitchRange.value);
       el.pitchValue.textContent = voiceSettings.pitch.toFixed(2);
       saveVoiceSettings();
     });
-
-    el.previewVoiceBtn.addEventListener("click", () => {
-      speak(`Tempo ${voiceSettings.rate.toFixed(2)}, Tonhöhe ${voiceSettings.pitch.toFixed(2)}.`);
-    });
-
+    el.previewVoiceBtn.addEventListener("click", () => speak(`Tempo ${voiceSettings.rate.toFixed(2)}, Tonhöhe ${voiceSettings.pitch.toFixed(2)}.`));
     el.resetVoiceBtn.addEventListener("click", () => {
       voiceSettings = { ...DEFAULT_VOICE_SETTINGS };
       saveVoiceSettings();
@@ -2012,27 +1713,14 @@
       showToast("Standard-Klang aktiv");
     });
 
-    el.saveWakeBtn.addEventListener("click", () => {
-      saveWakeWords(parseWakeWordsInput(el.wakeInput.value));
-    });
-
-    el.wakeInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        saveWakeWords(parseWakeWordsInput(el.wakeInput.value));
-      }
-    });
-
-    el.resetWakeBtn.addEventListener("click", () => {
-      saveWakeWords(DEFAULT_WAKE_WORDS);
-    });
+    el.saveWakeBtn.addEventListener("click", () => saveWakeWords(parseWakeWordsInput(el.wakeInput.value)));
+    el.resetWakeBtn.addEventListener("click", () => saveWakeWords(DEFAULT_WAKE_WORDS));
 
     el.micBtn.addEventListener("click", () => {
       if (mode === "mic") {
         stopRecognition();
         setUiMode("idle", "Bereit", "");
-        log("Mikrofon gestoppt.");
-        return;
+        return log("Mikrofon gestoppt.");
       }
       clearFollowUp();
       wakeArmed = false;
@@ -2047,37 +1735,27 @@
         stopRecognition();
         wakeArmed = false;
         setUiMode("idle", "Bereit", "");
-        log("Standby / Wake-Word beendet.");
-        return;
+        return log("Standby beendet.");
       }
       clearFollowUp();
       wakeArmed = false;
-      setUiMode("standby", "Standby (Wake-Word)", "standby");
+      setUiMode("standby", "Standby", "standby");
       log(`Standby aktiv. Wake-Words: ${WAKE_WORDS.join(", ")}`);
       playTone("wake");
       speak("Standby aktiv.");
     });
 
-    el.ttsBtn.addEventListener("click", () => {
-      log("TTS Test ausgelöst.");
-      speak("Sprachausgabe funktioniert.");
-    });
-
+    el.ttsBtn.addEventListener("click", () => speak("Sprachausgabe funktioniert."));
     el.stopSpeakBtn.addEventListener("click", () => {
       clearFollowUp();
       wakeArmed = false;
       stopSpeaking();
       log("Sprachausgabe gestoppt.");
     });
-
-    el.clearLogBtn.addEventListener("click", () => {
-      el.logBox.textContent = "";
-    });
-
+    el.clearLogBtn.addEventListener("click", () => { el.logBox.textContent = ""; });
     el.autoScrollBtn.addEventListener("click", () => {
       autoScroll = !autoScroll;
       el.autoScrollBtn.classList.toggle("active", autoScroll);
-      showToast(autoScroll ? "Auto-Scroll an" : "Auto-Scroll aus");
     });
 
     el.cmdForm.addEventListener("submit", (e) => {
@@ -2098,15 +1776,8 @@
       saveNote(val);
     });
 
-    el.tabNotesBtn.addEventListener("click", () => {
-      activeTab = "notes";
-      renderStorageTab();
-    });
-
-    el.tabListBtn.addEventListener("click", () => {
-      activeTab = "list";
-      renderStorageTab();
-    });
+    el.tabNotesBtn.addEventListener("click", () => { activeTab = "notes"; renderStorageTab(); });
+    el.tabListBtn.addEventListener("click", () => { activeTab = "list"; renderStorageTab(); });
 
     el.addStorageBtn.addEventListener("click", () => {
       const val = el.storageInput.value.trim();
@@ -2114,13 +1785,6 @@
       el.storageInput.value = "";
       if (activeTab === "notes") saveNote(val);
       else addListItem(val);
-    });
-
-    el.storageInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        el.addStorageBtn.click();
-      }
     });
 
     function tickStopwatch() {
@@ -2148,7 +1812,7 @@
     syncVoiceControls();
     renderStorageTab();
     updateClockLine();
-    log("System: Bereit. Erweiterte Tonfall-Sprüche (inkl. Wetter & Timer) sind aktiv.");
+    log("System: Bereit. HUD-UI, Zahnrad-Drawer (⚙) & JSON-Backup aktiv.");
   </script>
 </body>
 </html>
