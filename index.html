@@ -361,8 +361,13 @@
       </div>
 
       <div id="voicePanel" class="panel">
-        <div class="meta">Lokale TTS-Stimme &amp; Klang (wird in localStorage gespeichert):</div>
+        <div class="meta">Lokale TTS-Stimme, Tonfall &amp; Klang (in localStorage):</div>
         <select id="voiceSelect" aria-label="Stimme auswählen"></select>
+        <select id="toneSelect" aria-label="Tonfall auswählen">
+          <option value="normal">Tonfall: Normal</option>
+          <option value="sassy">Tonfall: Frech</option>
+          <option value="sulky">Tonfall: Beleidigt</option>
+        </select>
 
         <div class="slider-row">
           <div class="slider-head">
@@ -387,7 +392,7 @@
       </div>
 
       <form id="cmdForm" class="input-row">
-        <input id="cmdInput" type="text" placeholder="Befehl, wurzel aus 1e40, 3. wurzel aus 27, wetter morgen..." autocomplete="off" />
+        <input id="cmdInput" type="text" placeholder="Befehl, sei beleidigt, wurzel aus 1e40, wetter morgen..." autocomplete="off" />
         <button class="primary" type="submit">Senden</button>
       </form>
 
@@ -396,8 +401,8 @@
         <button class="small" type="button" data-cmd="Wetter morgen">Morgen</button>
         <button class="small" type="button" data-cmd="Regnet es heute">Regen-Check</button>
         <button class="small" type="button" data-cmd="rechne wurzel aus 1e40">BigInt-Wurzel</button>
-        <button class="small" type="button" data-cmd="nochmal">Nochmal</button>
-        <button class="small" type="button" data-cmd="training">Training</button>
+        <button class="small" type="button" data-cmd="sei beleidigt">Beleidigt</button>
+        <button class="small" type="button" data-cmd="sei normal">Normal</button>
         <button id="saveNoteBtn" class="small" type="button">+ Notiz</button>
       </div>
     </section>
@@ -437,6 +442,7 @@
     const WAKE_WORDS_KEY = "sprachassistent_wake_words_v1";
     const VOICE_SETTINGS_KEY = "sprachassistent_voice_settings_v1";
     const AUDIO_PREFS_KEY = "sprachassistent_audio_prefs_v1";
+    const TONE_KEY = "sprachassistent_tone_v1";
     const NOTES_KEY = "sprachassistent_notes_v1";
     const LIST_KEY = "sprachassistent_list_v1";
     const MACRO_STORAGE_KEY = "sprachassistent_macros_v1";
@@ -457,6 +463,26 @@
     const DEFAULT_MACROS = {
       feierabend: ["wetter", "standby aus"],
       training: ["stoppuhr reset", "stoppuhr start"]
+    };
+
+    const SULKY_LINES = {
+      wake: [
+        "Was denn schon wieder?",
+        "Ich hab auch besseres zu tun. Was willst du?",
+        "Ja, ja, ich höre. Mach schnell."
+      ],
+      unknown: [
+        "Keine Ahnung, was das soll. Sprichst du überhaupt Deutsch?",
+        "Das verstehe ich nicht – und ehrlich gesagt hab ich auch keine Lust zu raten."
+      ],
+      repeat: [
+        "Nochmal? Hast du nicht zugehört?",
+        "Wie oft denn noch? Na gut, ein letztes Mal."
+      ],
+      stop: [
+        "Ja, bin ja schon still. Dramaqueen.",
+        "Ruhe? Endlich."
+      ]
     };
 
     const APP_TARGETS = {
@@ -526,6 +552,7 @@
       wakeToneToggle: document.getElementById("wakeToneToggle"),
       followUpToggle: document.getElementById("followUpToggle"),
       voiceSelect: document.getElementById("voiceSelect"),
+      toneSelect: document.getElementById("toneSelect"),
       rateRange: document.getElementById("rateRange"),
       pitchRange: document.getElementById("pitchRange"),
       rateValue: document.getElementById("rateValue"),
@@ -552,6 +579,30 @@
       storageList: document.getElementById("storageList"),
       toast: document.getElementById("toast")
     };
+
+    const savedTone = localStorage.getItem(TONE_KEY);
+    let assistantTone = ["normal", "sassy", "sulky"].includes(savedTone) ? savedTone : "normal";
+
+    function setAssistantTone(nextTone, silent = false) {
+      if (!["normal", "sassy", "sulky"].includes(nextTone)) return;
+      assistantTone = nextTone;
+      localStorage.setItem(TONE_KEY, assistantTone);
+      el.toneSelect.value = assistantTone;
+      if (!silent) {
+        const label = assistantTone === "sulky" ? "Beleidigt" : assistantTone === "sassy" ? "Frech" : "Normal";
+        log(`Tonfall: ${label}`);
+        showToast(`Tonfall: ${label}`);
+      }
+    }
+
+    function pickToneLine(category, fallbackText) {
+      if (assistantTone === "normal") return fallbackText;
+      const pool = SULKY_LINES[category];
+      if (!pool || !pool.length) return fallbackText;
+      const line = pool[Math.floor(Math.random() * pool.length)];
+      if (!fallbackText) return line;
+      return assistantTone === "sulky" ? line : `${line} ${fallbackText}`;
+    }
 
     function loadAudioPrefs() {
       try {
@@ -632,6 +683,7 @@
       el.pitchRange.value = String(voiceSettings.pitch);
       el.rateValue.textContent = voiceSettings.rate.toFixed(2);
       el.pitchValue.textContent = voiceSettings.pitch.toFixed(2);
+      el.toneSelect.value = assistantTone;
       if (voiceSettings.voiceURI) {
         el.voiceSelect.value = voiceSettings.voiceURI;
       }
@@ -1002,7 +1054,7 @@
 
         log(`Wake-Word ("${matchedWord}") erkannt! Sage jetzt deinen Befehl.`);
         setUiMode("standby", "Wake-Word aktiv (Befehl?)", "listening");
-        speak("Ja?", { openFollowUp: true });
+        speak(pickToneLine("wake", "Ja?"), { openFollowUp: true });
         return;
       }
 
@@ -1234,12 +1286,17 @@
       if (k === 1n) return n;
       const kMinus1 = k - 1n;
       let x = 1n << BigInt(Math.max(1, Math.ceil(n.toString(2).length / Number(k))));
-      while (true) {
+      let prev = -1n;
+      for (let i = 0; i < 200; i++) {
         const xPow = x ** kMinus1;
         const next = (kMinus1 * x + n / xPow) / k;
-        if (next >= x) return x;
+        if (next === x || next === prev) {
+          return next < x ? next : x;
+        }
+        prev = x;
         x = next;
       }
+      return x;
     }
 
     function parseBigIntLiteral(raw) {
@@ -1506,7 +1563,7 @@
       }
     }
 
-    async function runCommand(rawText, opts = { recordHistory: true, openFollowUp: false }) {
+    async function runCommand(rawText, opts = { recordHistory: true, openFollowUp: false, repeatPrefix: "" }) {
       const text = rawText.trim();
       if (!text) return;
       const lower = text.toLowerCase();
@@ -1514,11 +1571,29 @@
 
       const openFollowUp = Boolean(opts.openFollowUp);
 
+      if (lower === "sei beleidigt" || lower === "beleidigt") {
+        setAssistantTone("sulky");
+        speak("Na toll. Bin jetzt beleidigt.", { openFollowUp });
+        return;
+      }
+
+      if (lower === "sei frech" || lower === "frech") {
+        setAssistantTone("sassy");
+        speak("Endlich mal ein bisschen Würze.", { openFollowUp });
+        return;
+      }
+
+      if (lower === "sei normal" || lower === "normal") {
+        setAssistantTone("normal");
+        speak("Okay, wieder brav.", { openFollowUp });
+        return;
+      }
+
       if (lower === "sei still" || lower === "stopp" || lower === "ruhe") {
         clearFollowUp();
         wakeArmed = false;
         stopSpeaking();
-        log("Sprachausgabe gestoppt.");
+        log(pickToneLine("stop", "Sprachausgabe gestoppt."));
         return;
       }
 
@@ -1527,12 +1602,17 @@
           speak("Es gibt keinen vorherigen Befehl.", { openFollowUp });
           return;
         }
-        await runCommand(contextState.lastCommand, { recordHistory: false, openFollowUp });
+        const prefix = assistantTone !== "normal" ? `${pickToneLine("repeat", "")} ` : "";
+        await runCommand(contextState.lastCommand, { recordHistory: false, openFollowUp, repeatPrefix: prefix });
         return;
       }
 
       if (opts.recordHistory !== false) {
         contextState.lastCommand = text;
+      }
+
+      if (opts.repeatPrefix) {
+        log(opts.repeatPrefix.trim());
       }
 
       if (lower.includes("was war das ergebnis")) {
@@ -1847,8 +1927,10 @@
         return;
       }
 
-      log(`Unbekannter Befehl: "${text}".`);
-      if (openFollowUp) armFollowUpWindow("followup");
+      const unknownLine = pickToneLine("unknown", `Unbekannter Befehl: "${text}".`);
+      log(unknownLine);
+      if (assistantTone !== "normal") speak(unknownLine, { openFollowUp });
+      else if (openFollowUp) armFollowUpWindow("followup");
     }
 
     // Events
@@ -1882,6 +1964,10 @@
       showToast("Stimme gespeichert");
     });
 
+    el.toneSelect.addEventListener("change", () => {
+      setAssistantTone(el.toneSelect.value);
+    });
+
     el.rateRange.addEventListener("input", () => {
       voiceSettings.rate = Number(el.rateRange.value);
       el.rateValue.textContent = voiceSettings.rate.toFixed(2);
@@ -1901,6 +1987,7 @@
     el.resetVoiceBtn.addEventListener("click", () => {
       voiceSettings = { ...DEFAULT_VOICE_SETTINGS };
       saveVoiceSettings();
+      setAssistantTone("normal", true);
       syncVoiceControls();
       showToast("Standard-Klang aktiv");
     });
@@ -2041,7 +2128,7 @@
     syncVoiceControls();
     renderStorageTab();
     updateClockLine();
-    log("System: Bereit. BigInt-Wurzeln, Wetter-Vorhersage, Wake-Ton & Follow-up (5s) sind aktiv.");
+    log("System: Bereit. Alle Patches (sei still, nochmal, BigInt-Wurzel) sind aktiv.");
   </script>
 </body>
 </html>
