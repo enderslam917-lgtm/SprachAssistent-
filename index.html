@@ -469,19 +469,33 @@
       wake: [
         "Was denn schon wieder?",
         "Ich hab auch besseres zu tun. Was willst du?",
-        "Ja, ja, ich höre. Mach schnell."
+        "Ja, ja, ich höre. Mach schnell.",
+        "Schon wieder wach. Fantastisch.",
+        "Hast du keinen Knopf für Feierabend?"
       ],
       unknown: [
         "Keine Ahnung, was das soll. Sprichst du überhaupt Deutsch?",
-        "Das verstehe ich nicht – und ehrlich gesagt hab ich auch keine Lust zu raten."
+        "Das verstehe ich nicht – und ehrlich gesagt hab ich auch keine Lust zu raten.",
+        "Klingt nach Tippfehler im Gehirn. Sag es nochmal, falls es Sinn ergibt.",
+        "Beeindruckend. Das war komplett gar nichts."
       ],
       repeat: [
         "Nochmal? Hast du nicht zugehört?",
-        "Wie oft denn noch? Na gut, ein letztes Mal."
+        "Wie oft denn noch? Na gut, ein letztes Mal.",
+        "Ich bin ein Browser-Skript, kein Tonbandgerät."
       ],
       stop: [
         "Ja, bin ja schon still. Dramaqueen.",
-        "Ruhe? Endlich."
+        "Ruhe? Endlich.",
+        "Sehr gern. War eh anstrengend."
+      ],
+      weather: [
+        "Geh halt aus dem Fenster gucken.",
+        "Norddeutschland halt. Nass, windig, fertig."
+      ],
+      timer: [
+        "Ich zähle jetzt die Sekunden für dich. Spannend.",
+        "Timer läuft. Nicht vergessen zu atmen."
       ]
     };
 
@@ -1100,13 +1114,15 @@
       const rProb = dRain[dayIdx];
       const wMax = dWind[dayIdx];
 
+      const tonePrefix = assistantTone !== "normal" ? `${pickToneLine("weather", "")} ` : "";
+
       if (opts.mode === "rain") {
         const rainText = rProb !== undefined
           ? `Regen-Check Bremerhaven (${label}): bis zu ${rProb} % Regenwahrscheinlichkeit.`
           : `Regen-Check Bremerhaven: aktuell ${curRain ?? 0} %.`;
         contextState.lastWeather = rainText;
         log(rainText);
-        speak(rainText, { openFollowUp: opts.openFollowUp });
+        speak(`${tonePrefix}${rainText}`, { openFollowUp: opts.openFollowUp });
         return;
       }
 
@@ -1117,7 +1133,7 @@
         contextState.lastWeather = forecastText;
         log(forecastText);
         speak(
-          `Für ${label} in Bremerhaven ${tMin} bis ${tMax} Grad, Regenrisiko ${rProb ?? 0} Prozent.`,
+          `${tonePrefix}Für ${label} in Bremerhaven ${tMin} bis ${tMax} Grad, Regenrisiko ${rProb ?? 0} Prozent.`,
           { openFollowUp: opts.openFollowUp }
         );
         return;
@@ -1128,7 +1144,7 @@
         (rProb !== undefined ? `, heute bis ${rProb} % Regenrisiko.` : ".");
       contextState.lastWeather = msg;
       log(msg);
-      speak(`Bremerhaven hat ${curTemp} Grad.`, { openFollowUp: opts.openFollowUp });
+      speak(`${tonePrefix}Bremerhaven hat ${curTemp} Grad.`, { openFollowUp: opts.openFollowUp });
     }
 
     function loadStorageArray(key) {
@@ -1508,7 +1524,11 @@
       clearInterval(timerInterval);
       timerSeconds = sec;
       updateClockLine();
-      log(`Timer gestartet: ${sec}s.`);
+      const msg = `Timer gestartet: ${sec}s.`;
+      log(msg);
+      if (assistantTone !== "normal") {
+        speak(`${pickToneLine("timer", "")} ${msg}`);
+      }
       timerInterval = setInterval(() => {
         timerSeconds -= 1;
         updateClockLine();
@@ -2128,7 +2148,7 @@
     syncVoiceControls();
     renderStorageTab();
     updateClockLine();
-    log("System: Bereit. Alle Patches (sei still, nochmal, BigInt-Wurzel) sind aktiv.");
+    log("System: Bereit. Erweiterte Tonfall-Sprüche (inkl. Wetter & Timer) sind aktiv.");
   </script>
 </body>
 </html>
